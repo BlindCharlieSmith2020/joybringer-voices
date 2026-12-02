@@ -40,9 +40,27 @@ cat > "$CFG/config.h" <<'CFGEOF'
 #define PACKAGE_VERSION "1.53.0-charlie"
 #define PATH_ESPEAK_DATA "/nonexistent/espeak-ng-data"
 CFGEOF
+cat > "$CFG/jbv_endian.h" <<'ENDEOF'
+/* Byte-order helpers for Apple SDKs that lack le16toh and friends. */
+#ifdef __APPLE__
+#include <libkern/OSByteOrder.h>
+#ifndef le16toh
+#define le16toh(x) OSSwapLittleToHostInt16(x)
+#endif
+#ifndef le32toh
+#define le32toh(x) OSSwapLittleToHostInt32(x)
+#endif
+#ifndef be16toh
+#define be16toh(x) OSSwapBigToHostInt16(x)
+#endif
+#ifndef be32toh
+#define be32toh(x) OSSwapBigToHostInt32(x)
+#endif
+#endif
+ENDEOF
 
 ESPEAK_INC="-I$CFG -I$E/src/include -I$E/src/include/compat -I$E/src/ucd-tools/src/include -I$E/src/speechPlayer/include -I$E/src/libespeak-ng"
-ESPEAK_DEFS="-DLIBESPEAK_NG_EXPORT=1 -fvisibility=hidden -fwrapv -w"
+ESPEAK_DEFS="-include $CFG/jbv_endian.h -DLIBESPEAK_NG_EXPORT=1 -fvisibility=hidden -fwrapv -w"
 FLITE_INC="-I$F/include -I$F/lang/usenglish -I$F/lang/cmulex"
 FLITE_DEFS="-DCST_AUDIO_NONE -DCST_NO_SOCKETS -w"
 
