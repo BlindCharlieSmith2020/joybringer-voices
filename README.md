@@ -15,6 +15,12 @@ plus a fully VoiceOver-accessible app for previews and settings.
 - Backwards Spelled: reverses each word's letters ("Charlie" becomes "eilrahc")
 - Backwards Sound: speaks, then reverses the audio, by phrase or by word (setting in the app)
 
+**BoopBot retro robot voices** (original): Retro Robot, Arcade Announcer, Pocket Computer.
+
+**Kokoro neural voices**: 28 American and British English voices (Apache-2.0), int8 model bundled in the extension.
+
+**RHVoice voices**: Slt, Bdl, Clb, Alan, Ksp, Dasha-Eng.
+
 **Flite voices**: Kal (16 kHz), Kal Classic (8 kHz), AWB, RMS, SLT.
 
 **eSpeak NG English accents**: British, RP, Scottish, Lancashire, West Midlands, American, New York City, Caribbean.

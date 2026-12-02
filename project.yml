@@ -33,6 +33,9 @@ targets:
       - path: ExtraResources/kokoro
         type: folder
         buildPhase: resources
+      - path: ExtraResources/rhvoice
+        type: folder
+        buildPhase: resources
       - path: NOTICE.txt
         buildPhase: resources
     settings:

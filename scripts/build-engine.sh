@@ -126,7 +126,39 @@ else
   compile "$CC" "-I$ROOT/Engine/include -I$ROOT/Engine -Wall" "$ROOT/Engine/jbv_kokoro.c"
 fi
 
-compile "$CC" "-I$ROOT/Engine/include -Wall" "$ROOT/Engine/jbv_rhvoice.c"
+
+# RHVoice core (LGPL-2.1+, GPL-3+ with MAGE; built without MAGE and without boost).
+R=$ROOT/third_party/RHVoice
+RHV_FLAGS=""
+if [ -d "$R/src/core" ]; then
+  RCFG=$OUT/rhvoice-config
+  mkdir -p "$RCFG/core"
+  printf '#pragma once\nconst char CONFIG_PATH[] = "/nonexistent/config";\nconst char DATA_PATH[] = "/nonexistent/data";\n' > "$RCFG/config.h"
+  cp "$RCFG/config.h" "$RCFG/core/config.h"
+  printf '#define VERSION "1.19.2-jbv"\n' > "$RCFG/rhv_defs.h"
+  # Replace the one boost call in voice.cpp with plain C++.
+  python3 - "$R/src/core/voice.cpp" "$RCFG/voice_patched.cpp" <<'PYEOF'
+import sys
+s = open(sys.argv[1], encoding="utf-8").read()
+s = s.replace('#include "boost/algorithm/string.hpp"\n', '#include <algorithm>\n#include <cctype>\n')
+s = s.replace('id=boost::replace_all_copy(boost::to_lower_copy(name.get(), std::locale::classic()), "-", "_");',
+              '{ std::string lowered(name.get()); for (char& c : lowered) c = (c == \'-\') ? \'_\' : static_cast<char>(std::tolower(static_cast<unsigned char>(c))); id = lowered; }')
+assert 'boost' not in s
+open(sys.argv[2], "w", encoding="utf-8").write(s)
+PYEOF
+  RINC="-I$RCFG -I$R/src/include -I$R/src/include/core -I$R/src/core -I$R/src/hts_engine -I$R/src/third-party/utf8 -I$R/src/third-party/rapidxml"
+  for f in "$R"/src/core/*.cpp; do
+    b=$(basename "$f" .cpp)
+    case "$b" in mage_hts_engine_impl|emoji_data|unidata) continue;; voice) f="$RCFG/voice_patched.cpp";; esac
+    compile "$CXX" "-std=c++17 -w $RINC -include $RCFG/rhv_defs.h" "$f"
+  done
+  for f in "$R"/src/hts_engine/HTS_*.c; do
+    compile "$CC" "-w -I$R/src/include -I$R/src/hts_engine" "$f"
+  done
+  compile "$CXX" "-std=c++17 -w $RINC -include $RCFG/rhv_defs.h" "$R/src/lib/lib.cpp"
+  RHV_FLAGS="-DJBV_HAVE_RHVOICE -I$R/src/include"
+fi
+compile "$CC" "-I$ROOT/Engine/include $RHV_FLAGS -Wall" "$ROOT/Engine/jbv_rhvoice.c"
 
 rm -f "$OUT/libjbvengine.a"
 $AR rcs "$OUT/libjbvengine.a" "${objs[@]}"

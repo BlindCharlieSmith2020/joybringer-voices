@@ -82,6 +82,26 @@ Apache-2.0 is compatible with GPL-3.0-or-later.
 ONNX Runtime 1.23.0 (runs the Kokoro model). MIT licence.
 Copyright (c) Microsoft Corporation. https://github.com/microsoft/onnxruntime
 
+RHVoice (commit 8a819d0b481bb40c4c62f5293d1997e5918625c9). Library LGPL-2.1-or-later,
+hts_engine under the modified BSD licence of the HTS Working Group; compiled here
+without MAGE and without boost, so no GPL-only part is needed (the app as a whole is
+GPL-3.0-or-later anyway). RHVoice also grants an Apple App Store additional permission.
+Copyright (C) Olga Yakovleva and the RHVoice contributors. https://github.com/RHVoice/RHVoice
+RHVoice English voices included:
+ - Slt (American, female): CMU ARCTIC licence, permissive. Copyright Carnegie Mellon University.
+ - Bdl (American, male) and Clb (American, female): CMU ARCTIC recordings, no restricted licence
+   is declared by RHVoice, whose licence page lists restrictions only for the voices named there.
+ - Alan (Scottish, male): same position as Bdl and Clb.
+ - Ksp (Indian English, male): CMU ARCTIC licence, permissive (text in the voice folder).
+ - Dasha-Eng (female): Creative Commons Attribution-ShareAlike 4.0 (voice data only, kept
+   under that licence; copyright 2026 Nikita Tseykovets and Zvonimir Stanecic; text in
+   rhvoice/LICENSE-CC-BY-SA-4.0.txt).
+RHVoice English voices excluded: Evgeniy-Eng and Lyubov (Creative Commons
+Attribution-NonCommercial-NoDerivatives 4.0, which does not allow redistribution in a
+modified or commercial work, and no other voice from RHVoice Lab is bundled), plus every
+non-English voice (Talgat and Natia carry non-commercial or individual-only terms; the rest
+are not English and were left out to keep the app small).
+
 BoopBot retro voices (Retro Robot, Arcade Announcer, Pocket Computer). Original
 work by the JoyBringer Voices project: eSpeak NG voice presets plus a bit-crusher
 written for this app. No code, tables or ROM data from SAM, Votrax or any

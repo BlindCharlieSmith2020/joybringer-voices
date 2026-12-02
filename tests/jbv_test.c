@@ -32,7 +32,7 @@ static void write_wav(const char *path, const jbv_audio *a)
 int main(int argc, char **argv)
 {
     const char *data = argc > 1 ? argv[1] : "Resources";
-    const char *outdir = argc > 2 ? argv[2] : NULL;
+    const char *outdir = (argc > 2 && argv[2][0]) ? argv[2] : NULL;
     char *s;
     s = jbv_spoonerise("Settings heading"); expect("spoon", s, "Hettings seading"); free(s);
     s = jbv_spoonerise("Charlie loves Stella, the rottweiler."); expect("spoon2", s, "Larlie choves Stella, re thottweiler."); free(s);
@@ -80,6 +80,21 @@ int main(int argc, char **argv)
         jbv_audio k;
         printf("%s kokoro without runtime reports unavailable or works\n",
                (jbv_kokoro_synth("af_heart", "h", 1.0f, &k) <= 0) ? "ok  " : "FAIL");
+    }
+    if (argc > 3) {
+        const char *rh[] = {"Slt", "Bdl", "Clb", "Alan", "Ksp", "Dasha-Eng"};
+        int init = jbv_rhvoice_init(argv[3]);
+        printf("%s rhvoice init=%d\n", init == 0 ? "ok  " : "FAIL", init);
+        if (init != 0) failures++;
+        for (unsigned i = 0; init == 0 && i < 6; i++) {
+            jbv_audio a;
+            int r = jbv_rhvoice_synth(rh[i], "Kia ora Charlie. This is RHVoice.", 1.0f, 1.0f, &a);
+            printf("%s rhvoice %-10s r=%d samples=%d rate=%d\n", (r == 0 && a.count > 8000) ? "ok  " : "FAIL",
+                   rh[i], r, a.count, a.sample_rate);
+            if (r != 0 || a.count <= 8000) failures++;
+            if (outdir) { char p[512]; snprintf(p, sizeof p, "%s/rhvoice-%s.wav", outdir, rh[i]); write_wav(p, &a); }
+            jbv_audio_free(&a);
+        }
     }
     const char *fl[] = {"kal", "kal16", "awb", "rms", "slt"};
     for (unsigned i = 0; i < 5; i++) {

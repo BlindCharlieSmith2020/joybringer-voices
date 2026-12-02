@@ -20,6 +20,9 @@ jobs:
       - name: Fetch eSpeak NG and Flite (pinned)
         run: scripts/fetch-third-party.sh
 
+      - name: Fetch RHVoice and the redistributable English voices (pinned)
+        run: scripts/fetch-rhvoice.sh
+
       - name: Fetch Kokoro model and voices (pinned, Apache-2.0)
         run: scripts/fetch-kokoro.sh
 
@@ -43,7 +46,7 @@ jobs:
         run: |
           scripts/build-engine.sh engine-lib-host host
           clang -O1 -IEngine/include tests/jbv_test.c engine-lib-host/libjbvengine.a -lc++ -o jbv_test
-          ./jbv_test Resources
+          ./jbv_test Resources "" "$PWD/ExtraResources/rhvoice"
 
       - name: Build engine for iOS (arm64)
         run: ORT_INCLUDE="$PWD/ort/onnxruntime.xcframework/ios-arm64/onnxruntime.framework/Headers" scripts/build-engine.sh engine-lib ios
