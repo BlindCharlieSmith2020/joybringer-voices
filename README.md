@@ -19,7 +19,7 @@ plus a fully VoiceOver-accessible app for previews and settings.
 
 **eSpeak NG English accents**: British, RP, Scottish, Lancashire, West Midlands, American, New York City, Caribbean.
 
-**eSpeak NG voice variants**: every variant shipped with eSpeak NG (`voices/!v`), each speaking New Zealand English.
+**eSpeak NG voice variants**: every variant shipped with eSpeak NG (`voices/!v`), plus 166 extra community variants Charlie supplied, each speaking New Zealand English. That is 270 variants in this group, or about 290 voices in the app including the featured, Flite and accent voices.
 
 ## Install
 
@@ -32,7 +32,7 @@ VoiceOver, Speech, Voice, English, and pick a JoyBringer voice.
 
 GitHub Actions (`.github/workflows/build.yml`) fetches eSpeak NG Charlie and
 Flite at pinned commits, builds `libjbvengine.a` for arm64, generates the Xcode
-project with XcodeGen and packages `JoyBringerVoices-1.0.0-unsigned.ipa`.
+project with XcodeGen and packages `JoyBringerVoices-1.1.0-unsigned.ipa`.
 
 Engine tests run anywhere with a C compiler:
 

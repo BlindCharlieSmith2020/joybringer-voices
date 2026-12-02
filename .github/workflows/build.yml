@@ -51,16 +51,16 @@ jobs:
           codesign -f -s - --entitlements App/App.entitlements "$APP"
           mkdir -p ipa/Payload
           cp -R "$APP" ipa/Payload/
-          (cd ipa && zip -qry ../JoyBringerVoices-1.0.0-unsigned.ipa Payload)
-          shasum -a 256 JoyBringerVoices-1.0.0-unsigned.ipa | tee JoyBringerVoices-1.0.0-unsigned.ipa.sha256
-          du -h JoyBringerVoices-1.0.0-unsigned.ipa
+          (cd ipa && zip -qry ../JoyBringerVoices-1.1.0-unsigned.ipa Payload)
+          shasum -a 256 JoyBringerVoices-1.1.0-unsigned.ipa | tee JoyBringerVoices-1.1.0-unsigned.ipa.sha256
+          du -h JoyBringerVoices-1.1.0-unsigned.ipa
 
       - uses: actions/upload-artifact@v4
         with:
           name: JoyBringerVoices-ipa
           path: |
-            JoyBringerVoices-1.0.0-unsigned.ipa
-            JoyBringerVoices-1.0.0-unsigned.ipa.sha256
+            JoyBringerVoices-1.1.0-unsigned.ipa
+            JoyBringerVoices-1.1.0-unsigned.ipa.sha256
 
       - uses: actions/upload-artifact@v4
         if: always()

@@ -44,7 +44,9 @@ int main(int argc, char **argv)
 
     if (jbv_espeak_init(data) != 0) { printf("FAIL espeak init\n"); return 1; }
     const char *voices[] = {"en-NZ", "en-NZ+jbv-nvsp-nz", "en-NZ+klatt6", "piqd+jbv-klingon",
-                            "en-NZ+jbv-captain", "en-NZ+jbv-spoonerbot", "en-NZ+Mr serious", "en-NZ+m3"};
+                            "en-NZ+jbv-captain", "en-NZ+jbv-spoonerbot", "en-NZ+Mr serious", "en-NZ+m3",
+                            "en-NZ+betty3", "en-NZ+Denis4", "en-NZ+doctor_dennis", "en-NZ+marcelo_2",
+                            "en-NZ+Jason2"};
     for (unsigned i = 0; i < sizeof voices / sizeof *voices; i++) {
         jbv_audio a;
         int r = jbv_espeak_synth(voices[i], "Kia ora Charlie, fish and chips in Whang\xc4\x81rei.", 175, 50, 50, 0, &a);
