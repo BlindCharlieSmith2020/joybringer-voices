@@ -1,0 +1,10 @@
+// JoyBringer Voices: NV Speech Player (Klatt) tuned for New Zealand English.
+// Original preset by the JoyBringer Voices project, GPL-2.0-or-later.
+language variant
+name JBV NV Speech Player NZ
+gender male
+klatt 6
+pitch 80 118
+formant 1 100 100 100
+formant 2 104 100 100
+formant 3 101 100 100

@@ -1,0 +1,171 @@
+// JoyBringer Voices
+// Copyright (C) 2026 Charlie Smith and the JoyBringer Voices contributors.
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+import AVFoundation
+import SwiftUI
+import UIKit
+
+struct ContentView: View {
+    @StateObject private var player = PreviewPlayer()
+    @State private var voiceID = JBVSettings.shared.previewVoice
+    @State private var text = "Kia ora Charlie! Settings heading. Fish and chips in Whangārei."
+    @State private var rate = JBVSettings.shared.previewRate
+    @State private var spoonerbot = JBVSettings.shared.spoonerbotEnabled
+    @State private var backwardsMode = JBVSettings.shared.backwardsSoundMode
+    @State private var refreshMessage = ""
+
+    private var voice: JBVVoice { VoiceCatalog.voice(id: voiceID) }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    NavigationLink {
+                        VoicePickerView(selection: $voiceID) { picked in
+                            player.speak("Kia ora! This is \(picked.name).", voice: picked, rate: rate)
+                        }
+                    } label: {
+                        LabeledContent("Voice", value: voice.name)
+                    }
+                    .accessibilityHint("Opens the list of voices")
+
+                    Text(voice.summary)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+
+                    TextField("Text to speak", text: $text, axis: .vertical)
+                        .lineLimit(2...6)
+                        .accessibilityLabel("Text to speak")
+
+                    Slider(value: $rate, in: 0.5...2.5, step: 0.1) {
+                        Text("Preview speed")
+                    }
+                    .accessibilityLabel("Preview speed")
+                    .accessibilityValue(String(format: "%.1f times", rate))
+                    .onChange(of: rate) { JBVSettings.shared.previewRate = $0 }
+
+                    Button {
+                        player.speak(text, voice: voice, rate: rate)
+                    } label: {
+                        Label("Speak", systemImage: "play.fill")
+                    }
+                    .accessibilityHint("Speaks the text with the chosen voice")
+
+                    Button(role: .destructive) {
+                        player.stop()
+                    } label: {
+                        Label("Stop", systemImage: "stop.fill")
+                    }
+                    .disabled(!player.isSpeaking)
+                } header: {
+                    Text("Try a voice")
+                }
+
+                Section {
+                    Toggle("Spoonerbot swaps sounds", isOn: $spoonerbot)
+                        .accessibilityHint("When on, the Spoonerbot voice swaps the first sounds of word pairs, so Settings heading becomes Hettings seading")
+                        .onChange(of: spoonerbot) { JBVSettings.shared.spoonerbotEnabled = $0 }
+
+                    Picker("Backwards Sound reverses", selection: $backwardsMode) {
+                        ForEach(BackwardsSoundMode.allCases) { mode in
+                            Text(mode.label).tag(mode)
+                        }
+                    }
+                    .onChange(of: backwardsMode) { JBVSettings.shared.backwardsSoundMode = $0 }
+                } header: {
+                    Text("Fun voice settings")
+                } footer: {
+                    Text(JBVSettings.shared.usingAppGroup
+                         ? "These settings are shared with VoiceOver."
+                         : "Shared settings are not available in this install, so VoiceOver uses the defaults: Spoonerbot on, Backwards Sound by phrase.")
+                }
+
+                Section {
+                    Button("Refresh voices in iOS Settings") {
+                        refreshVoices()
+                    }
+                    .accessibilityHint("Tells iOS to reload the list of JoyBringer voices")
+                    if !refreshMessage.isEmpty {
+                        Text(refreshMessage)
+                    }
+                    Text("To use a voice with VoiceOver: open Settings, Accessibility, VoiceOver, Speech, Voice, then English. The JoyBringer voices are listed there. You can also add one to the VoiceOver rotor under Speech, Rotor Languages.")
+                        .font(.footnote)
+                } header: {
+                    Text("Use with VoiceOver")
+                }
+
+                Section {
+                    NavigationLink("Licences and credits") {
+                        ScrollView {
+                            Text(EngineResources.noticesText())
+                                .font(.footnote)
+                                .padding()
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .navigationTitle("Licences")
+                    }
+                    LabeledContent("Voices", value: "\(VoiceCatalog.all.count)")
+                    LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")
+                } header: {
+                    Text("About")
+                }
+            }
+            .navigationTitle("JoyBringer Voices")
+        }
+        .onChange(of: voiceID) { JBVSettings.shared.previewVoice = $0 }
+    }
+
+    private func refreshVoices() {
+        if #available(iOS 17.0, *) {
+            AVSpeechSynthesisProviderVoice.updateSpeechVoices()
+        }
+        refreshMessage = "Done. \(VoiceCatalog.all.count) voices were sent to iOS."
+        UIAccessibility.post(notification: .announcement, argument: refreshMessage)
+    }
+}
+
+struct VoicePickerView: View {
+    @Binding var selection: String
+    var onPick: (JBVVoice) -> Void
+    @State private var search = ""
+
+    var body: some View {
+        List {
+            ForEach(VoiceGroup.allCases, id: \.self) { group in
+                let voices = VoiceCatalog.voices(in: group).filter {
+                    search.isEmpty || $0.name.localizedCaseInsensitiveContains(search)
+                }
+                if !voices.isEmpty {
+                    Section(group.rawValue) {
+                        ForEach(voices) { v in
+                            Button {
+                                selection = v.id
+                                onPick(v)
+                            } label: {
+                                HStack {
+                                    VStack(alignment: .leading) {
+                                        Text(v.name)
+                                        if !v.summary.isEmpty {
+                                            Text(v.summary).font(.caption).foregroundStyle(.secondary)
+                                        }
+                                    }
+                                    Spacer()
+                                    if v.id == selection {
+                                        Image(systemName: "checkmark").accessibilityHidden(true)
+                                    }
+                                }
+                            }
+                            .foregroundStyle(.primary)
+                            .accessibilityElement(children: .combine)
+                            .accessibilityAddTraits(v.id == selection ? [.isSelected] : [])
+                            .accessibilityHint("Double tap to choose this voice and hear a sample")
+                        }
+                    }
+                }
+            }
+        }
+        .searchable(text: $search, prompt: "Search voices")
+        .navigationTitle("Voices")
+    }
+}

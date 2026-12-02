@@ -1,0 +1,6 @@
+module JBVEngine {
+    header "jbv_engine.h"
+    link "jbvengine"
+    link "c++"
+    export *
+}

@@ -1,0 +1,12 @@
+// JoyBringer Voices: "Spoonerbot", an original cheerful robot preset.
+// GPL-2.0-or-later.
+language variant
+name JBV Spoonerbot
+gender male
+pitch 105 150
+formant 1 110 100 100
+formant 2 110 100 100
+formant 3 108 100 100
+flutter 0
+roughness 0
+echo 4 8

@@ -1,0 +1,75 @@
+JoyBringer Voices - licences and credits
+========================================
+
+JoyBringer Voices is a VoiceOver and Spoken Content voice app for iPhone and iPad.
+
+Our own code
+------------
+Copyright (C) 2026 Charlie Smith and the JoyBringer Voices contributors.
+The JoyBringer Voices source code (app, voice extension, engine wrapper, text
+tricks and the jbv-* voice presets) is free software under the GNU General
+Public License, version 2 or (at your option) any later version. See LICENSE.
+
+The app as a whole
+------------------
+The app is built together with eSpeak NG and NV Speech Player, which are
+licensed GPL-3.0-or-later. Because our code is "version 2 or later", the
+combined app you install is distributed under the GNU General Public License,
+version 3 or later. See COPYING.GPL-3. Source code:
+https://github.com/BlindCharlieSmith2020/joybringer-voices
+
+Third-party engines and data
+----------------------------
+eSpeak NG (speech engine, phoneme data, English and Klingon rules, all voice
+variants). GPL-3.0-or-later. Copyright (C) 2005-2013 Jonathan Duddington,
+2013-2017 Reece H. Dunn, and the eSpeak NG contributors. Used from the
+eSpeak NG Charlie fork (New Zealand English):
+https://github.com/BlindCharlieSmith2020/espeak-ng-charlie
+commit 98eed3cc1328d43b068b090a514c6717c8c95c33.
+The voice variant files in espeak-ng-data/voices/!v are the eSpeak NG
+community variants, credited to their authors in the eSpeak NG project.
+
+ucd-tools (Unicode helpers used by eSpeak NG). GPL-3.0-or-later.
+Copyright (C) 2012-2017 Reece H. Dunn. Unicode data: Unicode licence.
+
+NV Speech Player (Klatt-style formant synthesiser). Copyright (C) 2014
+NV Access Limited. The copy shipped inside eSpeak NG is licensed
+GPL-3.0-or-later. https://github.com/nvaccess/speechPlayer
+
+Flite 2.2 (festvox/flite commit 6c9f20dc915b17f5619340069889db0aa007fcdc).
+Copyright (c) 1999-2017 Language Technologies Institute, Carnegie Mellon
+University. All Rights Reserved. Permission is hereby granted, free of charge,
+to use and distribute this software and its documentation without restriction,
+including without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of this work, and to permit persons
+to whom this work is furnished to do so, subject to the following conditions:
+ 1. The code must retain the above copyright notice, this list of conditions
+    and the following disclaimer.
+ 2. Any modifications must be clearly marked as such.
+ 3. Original authors' names are not deleted.
+ 4. The authors' names are not used to endorse or promote products derived
+    from this software without specific prior written permission.
+CARNEGIE MELLON UNIVERSITY AND THE CONTRIBUTORS TO THIS WORK DISCLAIM ALL
+WARRANTIES WITH REGARD TO THIS SOFTWARE, INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS, IN NO EVENT SHALL CARNEGIE MELLON UNIVERSITY NOR
+THE CONTRIBUTORS BE LIABLE FOR ANY SPECIAL, INDIRECT OR CONSEQUENTIAL DAMAGES
+OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER
+IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+Flite is used unmodified. Some Flite files carry their own equally free
+licences: src/cg/cst_mlpg, cst_mlsa, cst_vc (Nagoya Institute of Technology,
+Nara Institute of Science and Technology and CMU), src/regex (Henry Spencer,
+University of Toronto, 1986), src/speech/rateconv.c (Markus Mummert,
+1992, 1995). Their notices are kept in the source files.
+
+Flite voices included: kal and kal16 (CMU diphone voice "kal", the voice
+originally made for the Festival speech system), and awb, rms and slt
+(clustergen voices built from the CMU ARCTIC databases, which CMU distributes
+under the same free licence). All are part of the Flite distribution.
+
+Not included
+------------
+No sounds, voices or code from Apple, Eloquence, Acapela, HumanWare,
+Duxbury, Freedom Scientific or any other proprietary product are included.
+The "Starship Captain", "Klingon Warrior" and "Spoonerbot" presets are
+original parameter settings. They do not imitate any real person.

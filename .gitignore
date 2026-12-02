@@ -1,0 +1,7 @@
+third_party/
+engine-lib*/
+DerivedData/
+*.xcodeproj/
+xcbuild/
+*.ipa
+.DS_Store

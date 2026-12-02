@@ -1,0 +1,66 @@
+name: JoyBringerVoices
+options:
+  bundleIdPrefix: nz.charlie
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.9"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    SWIFT_INCLUDE_PATHS: $(SRCROOT)/Engine/include
+    HEADER_SEARCH_PATHS: $(SRCROOT)/Engine/include
+    LIBRARY_SEARCH_PATHS: $(SRCROOT)/engine-lib
+    OTHER_LDFLAGS: ["-ljbvengine", "-lc++"]
+    ENABLE_BITCODE: NO
+    DEAD_CODE_STRIPPING: YES
+
+targets:
+  JoyBringerVoicesExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Extension
+        excludes: ["*.entitlements"]
+      - path: Shared
+      - path: Resources/espeak-ng-data
+        type: folder
+        buildPhase: resources
+      - path: NOTICE.txt
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: nz.charlie.joybringervoices.voices
+        PRODUCT_NAME: JoyBringerVoicesExtension
+        INFOPLIST_FILE: Extension/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: Extension/Extension.entitlements
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+
+  JoyBringerVoices:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+        excludes: ["*.entitlements"]
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: nz.charlie.joybringervoices
+        PRODUCT_NAME: JoyBringerVoices
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: JoyBringer Voices
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        CODE_SIGN_ENTITLEMENTS: App/App.entitlements
+    dependencies:
+      - target: JoyBringerVoicesExtension
+        embed: true
+        codeSign: false

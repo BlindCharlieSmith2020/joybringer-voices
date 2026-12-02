@@ -1,0 +1,69 @@
+name: Build unsigned IPA
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode.app
+          xcodebuild -version
+
+      - name: Fetch eSpeak NG and Flite (pinned)
+        run: scripts/fetch-third-party.sh
+
+      - name: Engine tests on macOS
+        run: |
+          scripts/build-engine.sh engine-lib-host host
+          clang -O1 -IEngine/include tests/jbv_test.c engine-lib-host/libjbvengine.a -lc++ -o jbv_test
+          ./jbv_test Resources
+
+      - name: Build engine for iOS (arm64)
+        run: scripts/build-engine.sh engine-lib ios
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Build app (unsigned)
+        run: |
+          xcodebuild -project JoyBringerVoices.xcodeproj -scheme JoyBringerVoices \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath xcbuild \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tee xcodebuild.log | grep -E "error:|warning: .*JoyBringer|BUILD" || true
+          test -d xcbuild/Build/Products/Release-iphoneos/JoyBringerVoices.app
+
+      - name: Embed entitlements (ad-hoc) and package IPA
+        run: |
+          APP=xcbuild/Build/Products/Release-iphoneos/JoyBringerVoices.app
+          ls -la "$APP" "$APP/PlugIns"
+          codesign -f -s - --entitlements Extension/Extension.entitlements "$APP/PlugIns/JoyBringerVoicesExtension.appex"
+          codesign -f -s - --entitlements App/App.entitlements "$APP"
+          mkdir -p ipa/Payload
+          cp -R "$APP" ipa/Payload/
+          (cd ipa && zip -qry ../JoyBringerVoices-1.0.0-unsigned.ipa Payload)
+          shasum -a 256 JoyBringerVoices-1.0.0-unsigned.ipa | tee JoyBringerVoices-1.0.0-unsigned.ipa.sha256
+          du -h JoyBringerVoices-1.0.0-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JoyBringerVoices-ipa
+          path: |
+            JoyBringerVoices-1.0.0-unsigned.ipa
+            JoyBringerVoices-1.0.0-unsigned.ipa.sha256
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xcodebuild-log
+          path: xcodebuild.log
