@@ -9,6 +9,10 @@ public enum VoiceEngine: Equatable {
     case espeak(String)
     /// Built-in Flite voice: kal, kal16, awb, rms, slt.
     case flite(String)
+    /// Kokoro-82M neural voice: style file name, and the eSpeak NG voice used to make phonemes.
+    case kokoro(String, String)
+    /// RHVoice voice name.
+    case rhvoice(String)
 }
 
 public enum VoiceTrick: Equatable {
@@ -20,6 +24,9 @@ public enum VoiceTrick: Equatable {
 
 public enum VoiceGroup: String, CaseIterable {
     case featured = "JoyBringer voices"
+    case retro = "BoopBot retro robot voices"
+    case neural = "Kokoro neural voices"
+    case rhvoice = "RHVoice voices"
     case flite = "Flite voices"
     case accents = "eSpeak NG English accents"
     case variants = "eSpeak NG voice variants"
@@ -42,6 +49,10 @@ public struct JBVVoice: Identifiable, Equatable {
     /// eSpeak gap between words, in 10 ms units.
     public var wordGap: Int = 0
     public var summary: String = ""
+    /// Retro effect: sample-and-hold rate in Hz (0 = off), bit depth (0 = off) and gain percent.
+    public var crushHz: Int = 0
+    public var crushBits: Int = 0
+    public var crushGain: Int = 100
 }
 
 public enum VoiceCatalog {
@@ -89,6 +100,27 @@ public enum VoiceCatalog {
         ]
 
         list += [
+            JBVVoice(id: prefix + "boopbot-retro-robot", name: "BoopBot Retro Robot",
+                     engine: .espeak("en-NZ+jbv-retro-robot"), group: .retro,
+                     rate: 0.95, wordGap: 1,
+                     summary: "An original 1980s-style monotone robot. Flat pitch, crunchy 8-bit sound.",
+                     crushHz: 11025, crushBits: 8, crushGain: 130),
+            JBVVoice(id: prefix + "boopbot-arcade-announcer", name: "BoopBot Arcade Announcer",
+                     engine: .espeak("en-NZ+jbv-retro-arcade"), group: .retro,
+                     rate: 1.0,
+                     summary: "An original punchy arcade-cabinet announcer with a little echo.",
+                     crushHz: 8000, crushBits: 7, crushGain: 150),
+            JBVVoice(id: prefix + "boopbot-pocket-computer", name: "BoopBot Pocket Computer",
+                     engine: .espeak("en-NZ+jbv-retro-pocket"), group: .retro,
+                     rate: 1.05,
+                     summary: "An original small, high, beepy home-computer voice. Very low-fi.",
+                     crushHz: 6000, crushBits: 5, crushGain: 120),
+        ]
+
+        list += kokoroVoices()
+        list += rhvoiceVoices()
+
+        list += [
             JBVVoice(id: prefix + "flite-kal16", name: "Flite Kal", engine: .flite("kal16"), group: .flite,
                      languages: englishUS, summary: "American male diphone voice, 16 kHz."),
             JBVVoice(id: prefix + "flite-kal", name: "Flite Kal Classic", engine: .flite("kal"), group: .flite,
@@ -120,6 +152,48 @@ public enum VoiceCatalog {
                                  summary: "eSpeak NG variant \(v.file), New Zealand English."))
         }
         return list
+    }
+
+    static let britishEnglish = ["en-GB", "en-NZ", "en-AU", "en-IE", "en-ZA", "en-IN", "en"]
+
+    /// Kokoro-82M voices (Apache-2.0). Listed only when the model is in the build.
+    static func kokoroVoices() -> [JBVVoice] {
+        guard EngineResources.kokoroModelURL != nil else { return [] }
+        let table: [(String, String, String, Bool)] = [
+            ("af_heart", "Heart", "American", true), ("af_alloy", "Alloy", "American", true),
+            ("af_aoede", "Aoede", "American", true), ("af_bella", "Bella", "American", true),
+            ("af_jessica", "Jessica", "American", true), ("af_kore", "Kore", "American", true),
+            ("af_nicole", "Nicole", "American", true), ("af_nova", "Nova", "American", true),
+            ("af_river", "River", "American", true), ("af_sarah", "Sarah", "American", true),
+            ("af_sky", "Sky", "American", true),
+            ("am_adam", "Adam", "American", false), ("am_echo", "Echo", "American", false),
+            ("am_eric", "Eric", "American", false), ("am_fenrir", "Fenrir", "American", false),
+            ("am_liam", "Liam", "American", false), ("am_michael", "Michael", "American", false),
+            ("am_onyx", "Onyx", "American", false), ("am_puck", "Puck", "American", false),
+            ("am_santa", "Santa", "American", false),
+            ("bf_alice", "Alice", "British", true), ("bf_emma", "Emma", "British", true),
+            ("bf_isabella", "Isabella", "British", true), ("bf_lily", "Lily", "British", true),
+            ("bm_daniel", "Daniel", "British", false), ("bm_fable", "Fable", "British", false),
+            ("bm_george", "George", "British", false), ("bm_lewis", "Lewis", "British", false),
+        ]
+        return table.map { (file, name, accent, female) in
+            let british = accent == "British"
+            return JBVVoice(id: prefix + "kokoro-" + file, name: "Kokoro \(name) (\(accent))",
+                            engine: .kokoro(file, british ? "en-GB-x-rp" : "en-US"), group: .neural,
+                            isFemale: female, languages: british ? britishEnglish : englishUS,
+                            summary: "Kokoro-82M neural voice, \(accent) English, \(female ? "female" : "male"). Runs on this device. A little slower to start than the other voices.")
+        }
+    }
+
+    /// RHVoice voices whose licence allows redistribution. Listed only when bundled.
+    static func rhvoiceVoices() -> [JBVVoice] {
+        guard EngineResources.rhvoiceDataURL != nil else { return [] }
+        let table: [(String, String, String, Bool, [String])] = RHVoiceList.voices
+        return table.map { (id, name, accent, female, langs) in
+            JBVVoice(id: prefix + "rhvoice-" + id.lowercased(), name: "RHVoice \(name) (\(accent))",
+                     engine: .rhvoice(name), group: .rhvoice, isFemale: female, languages: langs,
+                     summary: "RHVoice \(name), \(accent) English.")
+        }
     }
 
     static func safe(_ s: String) -> String {

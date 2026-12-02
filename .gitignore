@@ -5,3 +5,6 @@ DerivedData/
 xcbuild/
 *.ipa
 .DS_Store
+ExtraResources/
+ort/
+

@@ -192,3 +192,74 @@ void jbv_reverse_samples(short *s, int n)
         s[j] = t;
     }
 }
+
+/* ------------------------------------------------------------ Kokoro IPA */
+
+char *jbv_espeak_ipa(const char *voice, const char *utf8_text)
+{
+    if (!g_espeak_ready || !utf8_text) return NULL;
+    if (espeak_SetVoiceByName(voice ? voice : "en-US") != EE_OK &&
+        espeak_SetVoiceByName("en") != EE_OK) return NULL;
+    size_t cap = strlen(utf8_text) * 4 + 64, n = 0;
+    char *out = (char *)malloc(cap);
+    char *piece = (char *)malloc(strlen(utf8_text) + 1);
+    if (!out || !piece) { free(out); free(piece); return NULL; }
+    out[0] = 0;
+    const char *p = utf8_text;
+    while (*p) {
+        /* one clause: text up to and including , . ! ? ; : */
+        size_t len = 0;
+        while (p[len] && !strchr(",.!?;:", p[len])) len++;
+        char punct = p[len] ? p[len] : 0;
+        memcpy(piece, p, len);
+        piece[len] = 0;
+        p += len + (punct ? 1 : 0);
+        const char *src = piece;
+        int any = 0;
+        while (src) {
+            const char *ph = espeak_TextToPhonemes((const void **)&src, espeakCHARS_UTF8, 0x02);
+            if (!ph || !*ph) continue;
+            size_t pl = strlen(ph);
+            if (n + pl + 4 >= cap) {
+                cap = (cap + pl) * 2;
+                char *g = (char *)realloc(out, cap);
+                if (!g) { free(out); free(piece); return NULL; }
+                out = g;
+            }
+            if (any || (n && out[n - 1] != ' ')) out[n++] = ' ';
+            memcpy(out + n, ph, pl);
+            n += pl;
+            any = 1;
+        }
+        if (punct && n) {
+            if (n + 3 >= cap) { cap *= 2; out = (char *)realloc(out, cap); }
+            out[n++] = punct;
+            out[n++] = ' ';
+        }
+        out[n] = 0;
+    }
+    free(piece);
+    return out;
+}
+
+/* ------------------------------------------------------------ retro crush */
+
+void jbv_retro_crush(short *s, int n, int sample_rate, int target_hz, int bits, int gain_percent)
+{
+    if (!s || n <= 0) return;
+    if (target_hz > 0 && target_hz < sample_rate) {
+        double step = (double)sample_rate / (double)target_hz, next = 0.0;
+        short held = s[0];
+        for (int i = 0; i < n; i++) {
+            if ((double)i >= next) { held = s[i]; next += step; }
+            s[i] = held;
+        }
+    }
+    int shift = (bits > 0 && bits < 16) ? 16 - bits : 0;
+    for (int i = 0; i < n; i++) {
+        int v = s[i];
+        if (gain_percent > 0 && gain_percent != 100) v = v * gain_percent / 100;
+        if (shift) v = ((v + (1 << (shift - 1))) >> shift) << shift;
+        s[i] = (short)(v > 32767 ? 32767 : (v < -32768 ? -32768 : v));
+    }
+}

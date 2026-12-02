@@ -46,7 +46,7 @@ int main(int argc, char **argv)
     const char *voices[] = {"en-NZ", "en-NZ+jbv-nvsp-nz", "en-NZ+klatt6", "piqd+jbv-klingon",
                             "en-NZ+jbv-captain", "en-NZ+jbv-spoonerbot", "en-NZ+Mr serious", "en-NZ+m3",
                             "en-NZ+betty3", "en-NZ+Denis4", "en-NZ+doctor_dennis", "en-NZ+marcelo_2",
-                            "en-NZ+Jason2"};
+                            "en-NZ+Jason2", "en-NZ+jbv-retro-robot", "en-NZ+jbv-retro-arcade", "en-NZ+jbv-retro-pocket"};
     for (unsigned i = 0; i < sizeof voices / sizeof *voices; i++) {
         jbv_audio a;
         int r = jbv_espeak_synth(voices[i], "Kia ora Charlie, fish and chips in Whang\xc4\x81rei.", 175, 50, 50, 0, &a);
@@ -55,6 +55,31 @@ int main(int argc, char **argv)
         if (r != 0 || a.count <= 8000) failures++;
         if (outdir) { char p[512]; snprintf(p, sizeof p, "%s/espeak-%u.wav", outdir, i); write_wav(p, &a); }
         jbv_audio_free(&a);
+    }
+    {
+        char *ipa = jbv_espeak_ipa("en-US", "Hello Charlie, this is Kokoro.");
+        int good = ipa && strlen(ipa) > 10 && strchr(ipa, ',');
+        printf("%s ipa: %s\n", good ? "ok  " : "FAIL", ipa ? ipa : "(null)");
+        if (!good) failures++;
+        jbv_free(ipa);
+        jbv_audio r;
+        int rc = jbv_espeak_synth("en-NZ+jbv-retro-robot", "Retro robot online.", 175, 50, 50, 0, &r);
+        short before = 0, uniq = 0, seen[256]; (void)before;
+        if (rc == 0) {
+            jbv_retro_crush(r.samples, r.count, r.sample_rate, 8000, 6, 130);
+            for (int i = 0; i < r.count; i++) {
+                int v = (r.samples[i] >> 10) & 0xff, f = 0;
+                for (int k = 0; k < uniq; k++) if (seen[k] == v) { f = 1; break; }
+                if (!f && uniq < 255) seen[uniq++] = (short)v;
+            }
+        }
+        printf("%s retro crush: rc=%d levels=%d\n", (rc == 0 && uniq > 2 && uniq <= 70) ? "ok  " : "FAIL", rc, uniq);
+        if (!(rc == 0 && uniq > 2 && uniq <= 70)) failures++;
+        if (outdir && rc == 0) { char p[512]; snprintf(p, sizeof p, "%s/retro.wav", outdir); write_wav(p, &r); }
+        jbv_audio_free(&r);
+        jbv_audio k;
+        printf("%s kokoro without runtime reports unavailable or works\n",
+               (jbv_kokoro_synth("af_heart", "h", 1.0f, &k) <= 0) ? "ok  " : "FAIL");
     }
     const char *fl[] = {"kal", "kal16", "awb", "rms", "slt"};
     for (unsigned i = 0; i < 5; i++) {

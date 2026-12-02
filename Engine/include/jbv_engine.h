@@ -38,6 +38,31 @@ int jbv_flite_synth(const char *voice, const char *utf8_text,
 
 void jbv_audio_free(jbv_audio *a);
 
+/* IPA phonemes for Kokoro, made with eSpeak NG. voice is e.g. "en-US" or
+ * "en-GB-x-rp". Punctuation , . ! ? ; : is kept between clauses so the neural
+ * voice gets phrasing. Result is malloc'd UTF-8; free with jbv_free(). */
+char *jbv_espeak_ipa(const char *voice, const char *utf8_text);
+
+/* Retro "8-bit" effect, written from scratch: sample-and-hold down to
+ * target_hz, quantise to `bits` bits, then apply gain_percent with hard
+ * clipping. Pass target_hz=0 or bits=0 to skip that stage. In place. */
+void jbv_retro_crush(short *samples, int count, int sample_rate,
+                     int target_hz, int bits, int gain_percent);
+
+/* Kokoro-82M neural voice (ONNX Runtime). model_path is the .onnx file and
+ * voices_dir holds the <voice>.bin style files. The session is created on
+ * first use. Output is 24 kHz mono. Returns 0 on success; negative means
+ * "not available" and the caller should fall back to another voice. */
+int jbv_kokoro_init(const char *model_path, const char *voices_dir);
+int jbv_kokoro_synth(const char *voice, const char *ipa_utf8, float speed, jbv_audio *out);
+void jbv_kokoro_unload(void);
+
+/* RHVoice (LGPL-2.1+/GPL-3+). data_dir holds RHVoice's "voices" and
+ * "languages" folders. rate and pitch are multipliers (1.0 = normal).
+ * Negative return means "not available". */
+int jbv_rhvoice_init(const char *data_dir);
+int jbv_rhvoice_synth(const char *voice, const char *utf8_text, float rate, float pitch, jbv_audio *out);
+
 /* Text tricks. Results are malloc'd UTF-8; free with jbv_free(). */
 /* Spoonerise adjacent word pairs: "Settings heading" -> "Hettings seading". */
 char *jbv_spoonerise(const char *utf8_text);

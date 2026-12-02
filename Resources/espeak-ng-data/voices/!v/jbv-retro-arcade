@@ -1,0 +1,16 @@
+// JoyBringer Voices: BoopBot "Arcade Announcer", an original punchy cabinet voice.
+// GPL-2.0-or-later.
+language variant
+name JBV BoopBot Arcade Announcer
+gender male
+pitch 52 110
+formant 0 100 120 100
+formant 1 90 110 100
+formant 2 94 100 95
+formant 3 92 110 100
+tone 400 230 1500 230 3000 255
+voicing 130
+consonants 130 150
+stressAmp 24 24 26 26 26 26 28 28
+stressAdd 0 0 0 0 20 40 80 60
+echo 5 14

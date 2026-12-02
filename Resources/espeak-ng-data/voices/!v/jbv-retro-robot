@@ -1,0 +1,14 @@
+// JoyBringer Voices: BoopBot "Retro Robot", an original 1980s-style monotone robot.
+// Flat pitch, crisp consonants. GPL-2.0-or-later.
+language variant
+name JBV BoopBot Retro Robot
+gender male
+pitch 64 64
+formant 1 96 110 100
+formant 2 100 100 90
+formant 3 96 100 100
+voicing 140
+consonants 140 160
+roughness 0
+flutter 0
+intonation 2

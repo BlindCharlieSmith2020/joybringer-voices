@@ -32,7 +32,7 @@ VoiceOver, Speech, Voice, English, and pick a JoyBringer voice.
 
 GitHub Actions (`.github/workflows/build.yml`) fetches eSpeak NG Charlie and
 Flite at pinned commits, builds `libjbvengine.a` for arm64, generates the Xcode
-project with XcodeGen and packages `JoyBringerVoices-1.1.0-unsigned.ipa`.
+project with XcodeGen and packages `JoyBringerVoices-1.2.0-unsigned.ipa`.
 
 Engine tests run anywhere with a C compiler:
 

@@ -83,20 +83,33 @@ public final class SpeechRenderer {
         var status: Int32 = -1
         switch voice.engine {
         case .espeak(let name):
-            guard ensureEspeak() else { return [] }
-            let wpm = Int32(max(80, min(450, 175.0 * speed)))
-            let p = Int32(max(0, min(100, Double(voice.pitch) + (pitch - 1.0) * 100)))
-            status = name.withCString { n in
-                text.withCString { t in
-                    jbv_espeak_synth(n, t, wpm, p, Int32(voice.range), Int32(voice.wordGap), &audio)
-                }
-            }
+            status = synthEspeak(name, text, voice: voice, speed: speed, pitch: pitch, audio: &audio)
         case .flite(let name):
             status = name.withCString { n in
                 text.withCString { t in
                     jbv_flite_synth(n, t, Float(speed), Float(pitch), &audio)
                 }
             }
+        case .kokoro(let file, let phonemeVoice):
+            status = synthKokoro(file, phonemeVoice, text, speed: speed, audio: &audio)
+            if status != 0 {
+                // Model missing or not enough memory: fall back so speech never goes silent.
+                jbv_audio_free(&audio)
+                audio = jbv_audio(samples: nil, count: 0, sample_rate: 0)
+                let fallback = phonemeVoice.hasPrefix("en-GB") ? "en-GB-x-rp" : "en-US"
+                status = synthEspeak(fallback, text, voice: voice, speed: speed, pitch: pitch, audio: &audio)
+            }
+        case .rhvoice(let name):
+            status = synthRHVoice(name, text, speed: speed, pitch: pitch, audio: &audio)
+            if status != 0 {
+                jbv_audio_free(&audio)
+                audio = jbv_audio(samples: nil, count: 0, sample_rate: 0)
+                status = synthEspeak("en-US", text, voice: voice, speed: speed, pitch: pitch, audio: &audio)
+            }
+        }
+        if status == 0, let samples = audio.samples, audio.count > 0, voice.crushHz > 0 || voice.crushBits > 0 {
+            jbv_retro_crush(samples, audio.count, audio.sample_rate,
+                            Int32(voice.crushHz), Int32(voice.crushBits), Int32(voice.crushGain))
         }
         defer { jbv_audio_free(&audio) }
         guard status == 0, let samples = audio.samples, audio.count > 0 else { return [] }
@@ -104,6 +117,48 @@ public final class SpeechRenderer {
         for i in 0..<Int(audio.count) { floats[i] = Float(samples[i]) / 32768.0 }
         let srcRate = Double(audio.sample_rate)
         return srcRate == Self.sampleRate ? floats : Self.resample(floats, from: srcRate, to: Self.sampleRate)
+    }
+
+    private func synthEspeak(_ name: String, _ text: String, voice: JBVVoice, speed: Double, pitch: Double,
+                             audio: inout jbv_audio) -> Int32 {
+        guard ensureEspeak() else { return -1 }
+        let wpm = Int32(max(80, min(450, 175.0 * speed)))
+        let p = Int32(max(0, min(100, Double(voice.pitch) + (pitch - 1.0) * 100)))
+        return name.withCString { n in
+            text.withCString { t in
+                jbv_espeak_synth(n, t, wpm, p, Int32(voice.range), Int32(voice.wordGap), &audio)
+            }
+        }
+    }
+
+    private var kokoroReady = false
+
+    private func synthKokoro(_ file: String, _ phonemeVoice: String, _ text: String, speed: Double,
+                             audio: inout jbv_audio) -> Int32 {
+        guard ensureEspeak(), let model = EngineResources.kokoroModelURL,
+              let voices = EngineResources.kokoroVoicesURL else { return -1 }
+        if !kokoroReady {
+            let r = model.path.withCString { m in voices.path.withCString { v in jbv_kokoro_init(m, v) } }
+            guard r == 0 else { return -1 }
+            kokoroReady = true
+        }
+        guard let ipa = phonemeVoice.withCString({ v in text.withCString { t in jbv_espeak_ipa(v, t) } }) else { return -2 }
+        defer { jbv_free(ipa) }
+        return file.withCString { f in jbv_kokoro_synth(f, ipa, Float(speed), &audio) }
+    }
+
+    private var rhvoiceReady = false
+
+    private func synthRHVoice(_ name: String, _ text: String, speed: Double, pitch: Double,
+                              audio: inout jbv_audio) -> Int32 {
+        guard let dir = EngineResources.rhvoiceDataURL else { return -1 }
+        if !rhvoiceReady {
+            guard dir.path.withCString({ jbv_rhvoice_init($0) }) == 0 else { return -1 }
+            rhvoiceReady = true
+        }
+        return name.withCString { n in
+            text.withCString { t in jbv_rhvoice_synth(n, t, Float(speed), Float(pitch), &audio) }
+        }
     }
 
     static func trimSilence(_ s: [Float], threshold: Float = 0.01) -> [Float] {

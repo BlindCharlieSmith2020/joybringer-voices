@@ -24,6 +24,24 @@ public enum EngineResources {
         dataParentURL?.appendingPathComponent("espeak-ng-data")
     }
 
+    /// Kokoro-82M int8 model, bundled inside the extension (see scripts/fetch-kokoro.sh).
+    public static var kokoroModelURL: URL? {
+        guard let u = dataParentURL?.appendingPathComponent("kokoro/model_quantized.onnx"),
+              FileManager.default.fileExists(atPath: u.path) else { return nil }
+        return u
+    }
+
+    public static var kokoroVoicesURL: URL? {
+        dataParentURL?.appendingPathComponent("kokoro/voices")
+    }
+
+    /// RHVoice data folder (language data and voices), when bundled.
+    public static var rhvoiceDataURL: URL? {
+        guard let u = dataParentURL?.appendingPathComponent("rhvoice"),
+              FileManager.default.fileExists(atPath: u.appendingPathComponent("voices").path) else { return nil }
+        return u
+    }
+
     public static func noticesText() -> String {
         for base in [Bundle.main.resourceURL, Bundle.main.builtInPlugInsURL?.appendingPathComponent(extensionName)] {
             if let u = base?.appendingPathComponent("NOTICE.txt"), let t = try? String(contentsOf: u, encoding: .utf8) {

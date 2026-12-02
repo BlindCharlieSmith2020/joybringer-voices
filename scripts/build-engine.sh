@@ -120,6 +120,14 @@ done
 compile "$CC" "-I$ROOT/Engine/include $ESPEAK_INC $FLITE_INC -Wall" "$ROOT/Engine/jbv_engine.c"
 compile "$CC" "-I$ROOT/Engine/include -Wall" "$ROOT/Engine/jbv_text.c"
 
+if [ -n "${ORT_INCLUDE:-}" ]; then
+  compile "$CC" "-I$ROOT/Engine/include -I$ROOT/Engine -I$ORT_INCLUDE -DJBV_HAVE_ORT -Wall" "$ROOT/Engine/jbv_kokoro.c"
+else
+  compile "$CC" "-I$ROOT/Engine/include -I$ROOT/Engine -Wall" "$ROOT/Engine/jbv_kokoro.c"
+fi
+
+compile "$CC" "-I$ROOT/Engine/include -Wall" "$ROOT/Engine/jbv_rhvoice.c"
+
 rm -f "$OUT/libjbvengine.a"
 $AR rcs "$OUT/libjbvengine.a" "${objs[@]}"
 $RANLIB "$OUT/libjbvengine.a" 2>/dev/null || true

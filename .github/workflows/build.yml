@@ -20,6 +20,19 @@ jobs:
       - name: Fetch eSpeak NG and Flite (pinned)
         run: scripts/fetch-third-party.sh
 
+      - name: Fetch Kokoro model and voices (pinned, Apache-2.0)
+        run: scripts/fetch-kokoro.sh
+
+      - name: Fetch ONNX Runtime for iOS (MIT)
+        run: |
+          mkdir -p ort && cd ort
+          curl -fL --retry 4 -o ort.zip https://download.onnxruntime.ai/pod-archive-onnxruntime-c-1.23.0.zip
+          unzip -q ort.zip
+          find . -maxdepth 3 | head -30
+          F=onnxruntime.xcframework/ios-arm64/onnxruntime.framework
+          file "$F/onnxruntime" | tee ../ort-binary-type.txt
+          ls "$F/Headers" | head
+
       - name: Engine tests on macOS
         run: |
           scripts/build-engine.sh engine-lib-host host
@@ -27,7 +40,7 @@ jobs:
           ./jbv_test Resources
 
       - name: Build engine for iOS (arm64)
-        run: scripts/build-engine.sh engine-lib ios
+        run: ORT_INCLUDE="$PWD/ort/onnxruntime.xcframework/ios-arm64/onnxruntime.framework/Headers" scripts/build-engine.sh engine-lib ios
 
       - name: Generate Xcode project
         run: |
@@ -49,18 +62,25 @@ jobs:
           ls -la "$APP" "$APP/PlugIns"
           codesign -f -s - --entitlements Extension/Extension.entitlements "$APP/PlugIns/JoyBringerVoicesExtension.appex"
           codesign -f -s - --entitlements App/App.entitlements "$APP"
+          # If ONNX Runtime came as a dynamic framework, ship it inside the extension.
+          if grep -q "dynamically linked" ort-binary-type.txt; then
+            mkdir -p "$APP/PlugIns/JoyBringerVoicesExtension.appex/Frameworks"
+            cp -R ort/onnxruntime.xcframework/ios-arm64/onnxruntime.framework "$APP/PlugIns/JoyBringerVoicesExtension.appex/Frameworks/"
+            mkdir -p "$APP/Frameworks"
+            cp -R ort/onnxruntime.xcframework/ios-arm64/onnxruntime.framework "$APP/Frameworks/"
+          fi
           mkdir -p ipa/Payload
           cp -R "$APP" ipa/Payload/
-          (cd ipa && zip -qry ../JoyBringerVoices-1.1.0-unsigned.ipa Payload)
-          shasum -a 256 JoyBringerVoices-1.1.0-unsigned.ipa | tee JoyBringerVoices-1.1.0-unsigned.ipa.sha256
-          du -h JoyBringerVoices-1.1.0-unsigned.ipa
+          (cd ipa && zip -qry ../JoyBringerVoices-1.2.0-unsigned.ipa Payload)
+          shasum -a 256 JoyBringerVoices-1.2.0-unsigned.ipa | tee JoyBringerVoices-1.2.0-unsigned.ipa.sha256
+          du -h JoyBringerVoices-1.2.0-unsigned.ipa
 
       - uses: actions/upload-artifact@v4
         with:
           name: JoyBringerVoices-ipa
           path: |
-            JoyBringerVoices-1.1.0-unsigned.ipa
-            JoyBringerVoices-1.1.0-unsigned.ipa.sha256
+            JoyBringerVoices-1.2.0-unsigned.ipa
+            JoyBringerVoices-1.2.0-unsigned.ipa.sha256
 
       - uses: actions/upload-artifact@v4
         if: always()

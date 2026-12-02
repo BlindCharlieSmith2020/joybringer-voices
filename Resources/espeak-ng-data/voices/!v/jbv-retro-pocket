@@ -1,0 +1,14 @@
+// JoyBringer Voices: BoopBot "Pocket Computer", an original small high beeper voice.
+// GPL-2.0-or-later.
+language variant
+name JBV BoopBot Pocket Computer
+gender male
+pitch 110 112
+formant 1 112 100 100
+formant 2 112 100 100
+formant 3 110 100 100
+voicing 120
+consonants 120 150
+roughness 0
+flutter 0
+intonation 2
