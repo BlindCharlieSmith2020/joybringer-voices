@@ -134,7 +134,7 @@ if [ -d "$R/src/core" ]; then
   RCFG=$OUT/rhvoice-config
   mkdir -p "$RCFG/core"
   printf '#pragma once\nconst char CONFIG_PATH[] = "/nonexistent/config";\nconst char DATA_PATH[] = "/nonexistent/data";\n' > "$RCFG/config.h"
-  cp "$RCFG/config.h" "$RCFG/core/config.h"
+  printf '#include "../config.h"\n' > "$RCFG/core/config.h"
   printf '#define VERSION "1.19.2-jbv"\n' > "$RCFG/rhv_defs.h"
   # Replace the one boost call in voice.cpp with plain C++.
   python3 - "$R/src/core/voice.cpp" "$RCFG/voice_patched.cpp" <<'PYEOF'
