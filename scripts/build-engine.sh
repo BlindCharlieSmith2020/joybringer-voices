@@ -150,12 +150,12 @@ PYEOF
   for f in "$R"/src/core/*.cpp; do
     b=$(basename "$f" .cpp)
     case "$b" in mage_hts_engine_impl|emoji_data|unidata) continue;; voice) f="$RCFG/voice_patched.cpp";; esac
-    compile "$CXX" "-std=c++17 -w $RINC -include $RCFG/rhv_defs.h" "$f"
+    compile "$CXX" "-std=c++17 -D_LIBCPP_ENABLE_CXX17_REMOVED_FEATURES -D_LIBCPP_ENABLE_CXX17_REMOVED_UNARY_BINARY_FUNCTION -w $RINC -include $RCFG/rhv_defs.h" "$f"
   done
   for f in "$R"/src/hts_engine/HTS_*.c; do
     compile "$CC" "-w -I$R/src/include -I$R/src/hts_engine" "$f"
   done
-  compile "$CXX" "-std=c++17 -w $RINC -include $RCFG/rhv_defs.h" "$R/src/lib/lib.cpp"
+  compile "$CXX" "-std=c++17 -D_LIBCPP_ENABLE_CXX17_REMOVED_FEATURES -D_LIBCPP_ENABLE_CXX17_REMOVED_UNARY_BINARY_FUNCTION -w $RINC -include $RCFG/rhv_defs.h" "$R/src/lib/lib.cpp"
   RHV_FLAGS="-DJBV_HAVE_RHVOICE -I$R/src/include"
 fi
 compile "$CC" "-I$ROOT/Engine/include $RHV_FLAGS -Wall" "$ROOT/Engine/jbv_rhvoice.c"
