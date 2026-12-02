@@ -26,7 +26,13 @@ jobs:
       - name: Fetch ONNX Runtime for iOS (MIT)
         run: |
           mkdir -p ort && cd ort
-          curl -fL --retry 4 -o ort.zip https://download.onnxruntime.ai/pod-archive-onnxruntime-c-1.23.0.zip
+          if curl -fL --retry 2 --max-time 300 -o ort.zip https://download.onnxruntime.ai/pod-archive-onnxruntime-c-1.23.0.zip; then
+            echo "ONNX Runtime 1.23.0 from download.onnxruntime.ai"
+          else
+            echo "Official CDN failed (its TLS certificate did not match); using the pinned GitHub mirror of 1.24.2"
+            curl -fL --retry 4 -o ort.zip https://github.com/fdddf/onnxruntime-spm/releases/download/1.24.2/pod-archive-onnxruntime-c-1.24.2.zip
+            echo "d248b991eb55236e275b71d48293d3a0d3adba0e57ed3fd99e909fce14e02ad1  ort.zip" | shasum -a 256 -c -
+          fi
           unzip -q ort.zip
           find . -maxdepth 3 | head -30
           F=onnxruntime.xcframework/ios-arm64/onnxruntime.framework
