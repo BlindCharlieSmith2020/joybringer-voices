@@ -136,8 +136,8 @@ public enum VoiceCatalog {
         for file in files where !file.hasPrefix("jbv-") && !file.hasPrefix(".") {
             var name = file
             var female = false
-            if let text = try? String(contentsOf: dir.appendingPathComponent(file), encoding: .utf8)
-                ?? String(contentsOf: dir.appendingPathComponent(file), encoding: .isoLatin1) {
+            let url = dir.appendingPathComponent(file)
+            if let text = (try? String(contentsOf: url, encoding: .utf8)) ?? (try? String(contentsOf: url, encoding: .isoLatin1)) {
                 for line in text.split(whereSeparator: \.isNewline) {
                     let parts = line.trimmingCharacters(in: .whitespaces).split(separator: " ", maxSplits: 1)
                     guard parts.count == 2 else { continue }
