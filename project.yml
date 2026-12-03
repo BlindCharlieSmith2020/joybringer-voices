@@ -14,8 +14,7 @@ settings:
     SWIFT_INCLUDE_PATHS: $(SRCROOT)/Engine/include
     HEADER_SEARCH_PATHS: $(SRCROOT)/Engine/include
     LIBRARY_SEARCH_PATHS: $(SRCROOT)/engine-lib
-    OTHER_LDFLAGS: ["-ljbvengine", "-lc++", "-framework", "onnxruntime"]
-    FRAMEWORK_SEARCH_PATHS: $(SRCROOT)/ort/onnxruntime.xcframework/ios-arm64
+    OTHER_LDFLAGS: ["-ljbvengine", "-lc++"]
     ENABLE_BITCODE: NO
     DEAD_CODE_STRIPPING: YES
 
@@ -28,9 +27,6 @@ targets:
         excludes: ["*.entitlements"]
       - path: Shared
       - path: Resources/espeak-ng-data
-        type: folder
-        buildPhase: resources
-      - path: ExtraResources/kokoro
         type: folder
         buildPhase: resources
       - path: ExtraResources/rhvoice

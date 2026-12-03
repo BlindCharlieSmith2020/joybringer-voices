@@ -75,12 +75,14 @@ under the same free licence). All are part of the Flite distribution.
 Kokoro-82M (neural text to speech model and voice style files). Apache-2.0.
 Copyright hexgrad. ONNX conversion: onnx-community/Kokoro-82M-v1.0-ONNX
 (int8 model_quantized.onnx, pinned revision
-1939ad2a8e416c0acfeecc08a694d14ef25f2231). Licence text: kokoro/LICENSE-Kokoro-Apache-2.0.txt
-inside the extension. Only the American and British English voices are included.
-Apache-2.0 is compatible with GPL-3.0-or-later.
-
-ONNX Runtime 1.23.0 (runs the Kokoro model). MIT licence.
-Copyright (c) Microsoft Corporation. https://github.com/microsoft/onnxruntime
+1939ad2a8e416c0acfeecc08a694d14ef25f2231). Only the American and British English
+voices would be included. Apache-2.0 is compatible with GPL-3.0-or-later.
+The inference code and fetch script stay in this source tree, but the default
+1.2.0 build is made with JB_ENABLE_KOKORO=0, so the model, voice files and
+ONNX Runtime are not fetched or bundled. A build with JB_ENABLE_KOKORO=1 would
+also include ONNX Runtime (MIT licence, Copyright (c) Microsoft Corporation;
+https://github.com/microsoft/onnxruntime) and the Kokoro licence text as
+kokoro/LICENSE-Kokoro-Apache-2.0.txt inside the extension.
 
 RHVoice (commit 8a819d0b481bb40c4c62f5293d1997e5918625c9). Library LGPL-2.1-or-later,
 hts_engine under the modified BSD licence of the HTS Working Group; compiled here

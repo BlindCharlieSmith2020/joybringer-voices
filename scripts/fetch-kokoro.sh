@@ -3,6 +3,8 @@
 # style files (Apache-2.0) into ExtraResources/kokoro, pinned by commit.
 # SPDX-License-Identifier: GPL-2.0-or-later
 set -euo pipefail
+# The default CI and IPA builds leave this script unused (JB_ENABLE_KOKORO=0).
+# Run it only when building with JB_ENABLE_KOKORO=1.
 cd "$(dirname "$0")/.."
 REV=1939ad2a8e416c0acfeecc08a694d14ef25f2231
 BASE=https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/$REV

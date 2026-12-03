@@ -17,7 +17,7 @@ plus a fully VoiceOver-accessible app for previews and settings.
 
 **BoopBot retro robot voices** (original): Retro Robot, Arcade Announcer, Pocket Computer.
 
-**Kokoro neural voices**: 28 American and British English voices (Apache-2.0), int8 model bundled in the extension.
+**Kokoro neural voices** (optional, off in the default 1.2.0 build): 28 American and British English voices (Apache-2.0). The code stays in the repo; turn it on with `JB_ENABLE_KOKORO=1`. That bundles the int8 model and ONNX Runtime and makes the IPA about 135 MB.
 
 **RHVoice voices**: Slt, Bdl, Clb, Alan, Ksp, Dasha-Eng.
 
@@ -25,7 +25,7 @@ plus a fully VoiceOver-accessible app for previews and settings.
 
 **eSpeak NG English accents**: British, RP, Scottish, Lancashire, West Midlands, American, New York City, Caribbean.
 
-**eSpeak NG voice variants**: every variant shipped with eSpeak NG (`voices/!v`), plus 166 extra community variants Charlie supplied, each speaking New Zealand English. That is 270 variants in this group, or about 290 voices in the app including the featured, Flite and accent voices.
+**eSpeak NG voice variants**: every variant shipped with eSpeak NG (`voices/!v`), plus 166 extra community variants Charlie supplied, each speaking New Zealand English. That is 270 variants in this group, plus the featured, BoopBot, RHVoice, Flite and accent voices: 299 voices in the default 1.2.0 app.
 
 ## Install
 
@@ -36,9 +36,16 @@ VoiceOver, Speech, Voice, English, and pick a JoyBringer voice.
 
 ## Build
 
-GitHub Actions (`.github/workflows/build.yml`) fetches eSpeak NG Charlie and
-Flite at pinned commits, builds `libjbvengine.a` for arm64, generates the Xcode
-project with XcodeGen and packages `JoyBringerVoices-1.2.0-unsigned.ipa`.
+GitHub Actions (`.github/workflows/build.yml`) fetches eSpeak NG Charlie, Flite
+and the redistributable RHVoice English voices at pinned commits, builds
+`libjbvengine.a` for arm64, generates the Xcode project with XcodeGen and
+packages `JoyBringerVoices-1.2.0-unsigned.ipa`.
+
+Kokoro is behind the `JB_ENABLE_KOKORO` flag (default off). The default build
+does not download the model, the voice style files or ONNX Runtime. To produce
+a Kokoro-enabled IPA, set `JB_ENABLE_KOKORO` to `1` in the workflow `env` (or
+export it and run `scripts/fetch-kokoro.sh`, fetch ONNX Runtime, then
+`scripts/apply-kokoro-project.sh` before `xcodegen generate`).
 
 Engine tests run anywhere with a C compiler:
 

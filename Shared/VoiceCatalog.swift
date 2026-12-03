@@ -156,7 +156,8 @@ public enum VoiceCatalog {
 
     static let britishEnglish = ["en-GB", "en-NZ", "en-AU", "en-IE", "en-ZA", "en-IN", "en"]
 
-    /// Kokoro-82M voices (Apache-2.0). Listed only when the model is in the build.
+    /// Kokoro-82M voices (Apache-2.0). Listed only when the model is in the build
+    /// (JB_ENABLE_KOKORO=1). The default 1.2.0 IPA does not include the model.
     static func kokoroVoices() -> [JBVVoice] {
         guard EngineResources.kokoroModelURL != nil else { return [] }
         let table: [(String, String, String, Bool)] = [
