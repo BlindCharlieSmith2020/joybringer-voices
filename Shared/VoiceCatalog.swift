@@ -13,6 +13,8 @@ public enum VoiceEngine: Equatable {
     case kokoro(String, String)
     /// RHVoice voice name.
     case rhvoice(String)
+    /// Piper-format VITS voice (en_GB-vctk-medium): speaker id and eSpeak voice for phonemes.
+    case piper(Int, String)
 }
 
 public enum VoiceTrick: Equatable {
@@ -24,6 +26,7 @@ public enum VoiceTrick: Equatable {
 
 public enum VoiceGroup: String, CaseIterable {
     case featured = "JoyBringer voices"
+    case kiwi = "Kiwi human-sounding voices"
     case retro = "BoopBot retro robot voices"
     case neural = "Kokoro neural voices"
     case rhvoice = "RHVoice voices"
@@ -99,6 +102,8 @@ public enum VoiceCatalog {
                      summary: "Speaks, then plays the sound in reverse, by phrase or by word."),
         ]
 
+        list += kiwiVoices()
+
         list += [
             JBVVoice(id: prefix + "boopbot-retro-robot", name: "BoopBot Retro Robot",
                      engine: .espeak("en-NZ+jbv-retro-robot"), group: .retro,
@@ -152,6 +157,40 @@ public enum VoiceCatalog {
                                  summary: "eSpeak NG variant \(v.file), New Zealand English."))
         }
         return list
+    }
+
+    public static let kiwiFemale = prefix + "kiwi-p335"
+
+    /// Kiwi voices from Piper en_GB-vctk-medium (CC BY 4.0). Listed only when the model is bundled.
+    static func kiwiVoices() -> [JBVVoice] {
+        guard EngineResources.piperModelURL != nil else { return [] }
+        let female = VoiceEngine.piper(42, "en-GB-x-rp")   // VCTK p335, New Zealand English, female
+        let male = VoiceEngine.piper(25, "en-GB-x-rp")     // VCTK p374, Australian English, male
+        return [
+            JBVVoice(id: kiwiFemale, name: "Kiwi (NZ English, female)", engine: female, group: .kiwi,
+                     isFemale: true,
+                     summary: "A human-sounding New Zealand woman (VCTK speaker p335) from the Piper en_GB-vctk-medium voice, CC BY 4.0. Māori words use Māori pronunciation."),
+            JBVVoice(id: prefix + "kiwi-bloke-p374", name: "Kiwi Bloke (male)", engine: male, group: .kiwi,
+                     summary: "A human-sounding male voice (VCTK speaker p374, Australian English, the closest male accent in the corpus). Same Piper voice, CC BY 4.0."),
+            JBVVoice(id: prefix + "kiwi-spoonerbot-female", name: "Spoonerbot Female (Kiwi)", engine: female,
+                     trick: .spoonerbot, group: .kiwi, isFemale: true,
+                     summary: "The Kiwi voice swapping first sounds of word pairs: Settings heading becomes Hettings seading. On or off in the app."),
+            JBVVoice(id: prefix + "kiwi-spoonerbot-male", name: "Spoonerbot Male (Kiwi Bloke)", engine: male,
+                     trick: .spoonerbot, group: .kiwi,
+                     summary: "The Kiwi Bloke voice swapping first sounds of word pairs. On or off in the app."),
+            JBVVoice(id: prefix + "kiwi-backwards-spelled-female", name: "Backwards Spelled Female (Kiwi)", engine: female,
+                     trick: .backwardsSpelled, group: .kiwi, isFemale: true,
+                     summary: "The Kiwi voice reading every word with its letters reversed: Charlie becomes eilrahc."),
+            JBVVoice(id: prefix + "kiwi-backwards-spelled-male", name: "Backwards Spelled Male (Kiwi Bloke)", engine: male,
+                     trick: .backwardsSpelled, group: .kiwi,
+                     summary: "The Kiwi Bloke voice reading every word with its letters reversed."),
+            JBVVoice(id: prefix + "kiwi-backwards-sound-female", name: "Backwards Sound Female (Kiwi)", engine: female,
+                     trick: .backwardsSound, group: .kiwi, isFemale: true,
+                     summary: "The Kiwi voice played in reverse, by phrase or by word (setting in the app)."),
+            JBVVoice(id: prefix + "kiwi-backwards-sound-male", name: "Backwards Sound Male (Kiwi Bloke)", engine: male,
+                     trick: .backwardsSound, group: .kiwi,
+                     summary: "The Kiwi Bloke voice played in reverse, by phrase or by word."),
+        ]
     }
 
     static let britishEnglish = ["en-GB", "en-NZ", "en-AU", "en-IE", "en-ZA", "en-IN", "en"]

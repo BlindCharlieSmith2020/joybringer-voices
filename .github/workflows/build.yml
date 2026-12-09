@@ -31,8 +31,10 @@ jobs:
         if: env.JB_ENABLE_KOKORO == '1'
         run: scripts/fetch-kokoro.sh
 
+      - name: Fetch Kiwi voice (Piper en_GB-vctk-medium, CC BY 4.0) and make fp16
+        run: scripts/fetch-piper.sh
+
       - name: Fetch ONNX Runtime for iOS (MIT)
-        if: env.JB_ENABLE_KOKORO == '1'
         run: |
           mkdir -p ort && cd ort
           if curl -fL --retry 2 --max-time 300 -o ort.zip https://download.onnxruntime.ai/pod-archive-onnxruntime-c-1.23.0.zip; then
@@ -52,16 +54,14 @@ jobs:
         run: |
           scripts/build-engine.sh engine-lib-host host
           clang -O1 -IEngine/include tests/jbv_test.c engine-lib-host/libjbvengine.a -lc++ -o jbv_test
-          ./jbv_test Resources "" "$PWD/ExtraResources/rhvoice"
+          ./jbv_test Resources "" "$PWD/ExtraResources/rhvoice" piper-ids.txt
+          # Feed the C tokenizer's ids (with Māori phonemes) into the fp16 Kiwi model.
+          .piper-work/venv/bin/python tests/piper_check.py ExtraResources/piper/en_GB-vctk-medium-fp16.onnx piper-ids.txt
 
       - name: Build engine for iOS (arm64)
         run: |
-          if [ "${JB_ENABLE_KOKORO}" = 1 ]; then
-            ORT_INCLUDE="$PWD/ort/onnxruntime.xcframework/ios-arm64/onnxruntime.framework/Headers" \
-              scripts/build-engine.sh engine-lib ios
-          else
+          ORT_INCLUDE="$PWD/ort/onnxruntime.xcframework/ios-arm64/onnxruntime.framework/Headers" \
             scripts/build-engine.sh engine-lib ios
-          fi
 
       - name: Generate Xcode project
         run: |
@@ -87,7 +87,7 @@ jobs:
           codesign -f -s - --entitlements Extension/Extension.entitlements "$APP/PlugIns/JoyBringerVoicesExtension.appex"
           codesign -f -s - --entitlements App/App.entitlements "$APP"
           # If Kokoro is on and ONNX Runtime came as a dynamic framework, ship it.
-          if [ "${JB_ENABLE_KOKORO}" = 1 ] && [ -f ort-binary-type.txt ] && grep -q "dynamically linked" ort-binary-type.txt; then
+          if [ -f ort-binary-type.txt ] && grep -q "dynamically linked" ort-binary-type.txt; then
             mkdir -p "$APP/PlugIns/JoyBringerVoicesExtension.appex/Frameworks"
             cp -R ort/onnxruntime.xcframework/ios-arm64/onnxruntime.framework "$APP/PlugIns/JoyBringerVoicesExtension.appex/Frameworks/"
             mkdir -p "$APP/Frameworks"
@@ -95,10 +95,10 @@ jobs:
           fi
           mkdir -p ipa/Payload
           cp -R "$APP" ipa/Payload/
-          (cd ipa && zip -qry ../JoyBringerVoices-1.2.0-unsigned.ipa Payload)
-          shasum -a 256 JoyBringerVoices-1.2.0-unsigned.ipa | tee JoyBringerVoices-1.2.0-unsigned.ipa.sha256
-          du -h JoyBringerVoices-1.2.0-unsigned.ipa
-          SIZE=$(stat -f%z JoyBringerVoices-1.2.0-unsigned.ipa)
+          (cd ipa && zip -qry ../JoyBringerVoices-1.3.0-unsigned.ipa Payload)
+          shasum -a 256 JoyBringerVoices-1.3.0-unsigned.ipa | tee JoyBringerVoices-1.3.0-unsigned.ipa.sha256
+          du -h JoyBringerVoices-1.3.0-unsigned.ipa
+          SIZE=$(stat -f%z JoyBringerVoices-1.3.0-unsigned.ipa)
           echo "IPA size in bytes: $SIZE"
           if [ "${JB_ENABLE_KOKORO}" != 1 ] && [ "$SIZE" -ge 104857600 ]; then
             echo "Default (no-Kokoro) IPA must stay under 100 MB; got $SIZE bytes" >&2
@@ -106,8 +106,9 @@ jobs:
           fi
           # Confirm the default build did not ship the Kokoro model or ONNX Runtime.
           if [ "${JB_ENABLE_KOKORO}" != 1 ]; then
-            if unzip -l JoyBringerVoices-1.2.0-unsigned.ipa | grep -E "kokoro/model_quantized.onnx|onnxruntime.framework"; then
-              echo "Default IPA unexpectedly contains Kokoro or ONNX Runtime" >&2
+            unzip -l JoyBringerVoices-1.3.0-unsigned.ipa | grep -q "piper/en_GB-vctk-medium-fp16.onnx"
+            if unzip -l JoyBringerVoices-1.3.0-unsigned.ipa | grep -E "kokoro/model_quantized.onnx"; then
+              echo "Default IPA unexpectedly contains the Kokoro model" >&2
               exit 1
             fi
           fi
@@ -116,8 +117,8 @@ jobs:
         with:
           name: JoyBringerVoices-ipa
           path: |
-            JoyBringerVoices-1.2.0-unsigned.ipa
-            JoyBringerVoices-1.2.0-unsigned.ipa.sha256
+            JoyBringerVoices-1.3.0-unsigned.ipa
+            JoyBringerVoices-1.3.0-unsigned.ipa.sha256
 
       - uses: actions/upload-artifact@v4
         if: always()

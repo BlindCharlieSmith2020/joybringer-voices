@@ -81,12 +81,19 @@ public final class SpeechRenderer {
         var audio = jbv_audio(samples: nil, count: 0, sample_rate: 0)
         let speed = max(0.25, min(4.0, rate * voice.rate))
         var status: Int32 = -1
+        let maori = JBVSettings.shared.maoriPronunciation
+        // Flite and RHVoice cannot take eSpeak phonemes, so Māori words are respelled.
+        var respelled: String {
+            guard maori else { return text }
+            return cString(text, jbv_maori_respell)
+        }
         switch voice.engine {
         case .espeak(let name):
             status = synthEspeak(name, text, voice: voice, speed: speed, pitch: pitch, audio: &audio)
         case .flite(let name):
+            let fliteText = respelled
             status = name.withCString { n in
-                text.withCString { t in
+                fliteText.withCString { t in
                     jbv_flite_synth(n, t, Float(speed), Float(pitch), &audio)
                 }
             }
@@ -99,8 +106,15 @@ public final class SpeechRenderer {
                 let fallback = phonemeVoice.hasPrefix("en-GB") ? "en-GB-x-rp" : "en-US"
                 status = synthEspeak(fallback, text, voice: voice, speed: speed, pitch: pitch, audio: &audio)
             }
+        case .piper(let speaker, let phonemeVoice):
+            status = synthPiper(speaker, phonemeVoice, text, speed: speed, maori: maori, audio: &audio)
+            if status != 0 {
+                jbv_audio_free(&audio)
+                audio = jbv_audio(samples: nil, count: 0, sample_rate: 0)
+                status = synthEspeak("en-NZ", text, voice: voice, speed: speed, pitch: pitch, audio: &audio)
+            }
         case .rhvoice(let name):
-            status = synthRHVoice(name, text, speed: speed, pitch: pitch, audio: &audio)
+            status = synthRHVoice(name, respelled, speed: speed, pitch: pitch, audio: &audio)
             if status != 0 {
                 jbv_audio_free(&audio)
                 audio = jbv_audio(samples: nil, count: 0, sample_rate: 0)
@@ -126,7 +140,8 @@ public final class SpeechRenderer {
         let p = Int32(max(0, min(100, Double(voice.pitch) + (pitch - 1.0) * 100)))
         return name.withCString { n in
             text.withCString { t in
-                jbv_espeak_synth(n, t, wpm, p, Int32(voice.range), Int32(voice.wordGap), &audio)
+                jbv_espeak_synth_mixed(n, t, wpm, p, Int32(voice.range), Int32(voice.wordGap),
+                                       JBVSettings.shared.maoriPronunciation ? 1 : 0, &audio)
             }
         }
     }
@@ -142,9 +157,26 @@ public final class SpeechRenderer {
             guard r == 0 else { return -1 }
             kokoroReady = true
         }
-        guard let ipa = phonemeVoice.withCString({ v in text.withCString { t in jbv_espeak_ipa(v, t) } }) else { return -2 }
+        let maoriFlag: Int32 = JBVSettings.shared.maoriPronunciation ? 1 : 0
+        guard let ipa = phonemeVoice.withCString({ v in text.withCString { t in jbv_espeak_ipa_mixed(v, t, maoriFlag) } }) else { return -2 }
         defer { jbv_free(ipa) }
         return file.withCString { f in jbv_kokoro_synth(f, ipa, Float(speed), &audio) }
+    }
+
+    private var piperReady = false
+
+    /// Kiwi voices: eSpeak NG phonemes (Māori words in mi rules) into the VITS model.
+    private func synthPiper(_ speaker: Int, _ phonemeVoice: String, _ text: String, speed: Double, maori: Bool,
+                            audio: inout jbv_audio) -> Int32 {
+        guard ensureEspeak(), let model = EngineResources.piperModelURL else { return -1 }
+        if !piperReady {
+            guard model.path.withCString({ jbv_piper_init($0) }) == 0 else { return -1 }
+            piperReady = true
+        }
+        guard let ipa = phonemeVoice.withCString({ v in text.withCString { t in jbv_espeak_ipa_mixed(v, t, maori ? 1 : 0) } }) else { return -2 }
+        defer { jbv_free(ipa) }
+        // Model card defaults: noise_scale 0.333, noise_w 0.5. Speed maps to length_scale.
+        return jbv_piper_synth(ipa, Int32(speaker), Float(1.0 / max(0.4, min(2.5, speed))), 0.333, 0.5, &audio)
     }
 
     private var rhvoiceReady = false

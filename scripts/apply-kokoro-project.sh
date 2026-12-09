@@ -9,14 +9,6 @@ python3 - <<'PY'
 from pathlib import Path
 p = Path("project.yml")
 s = p.read_text()
-old_ld = '    OTHER_LDFLAGS: ["-ljbvengine", "-lc++"]'
-new_ld = (
-    '    OTHER_LDFLAGS: ["-ljbvengine", "-lc++", "-framework", "onnxruntime"]\n'
-    '    FRAMEWORK_SEARCH_PATHS: $(SRCROOT)/ort/onnxruntime.xcframework/ios-arm64'
-)
-if old_ld not in s:
-    raise SystemExit("project.yml: expected default OTHER_LDFLAGS; already patched?")
-s = s.replace(old_ld, new_ld, 1)
 old_res = """      - path: ExtraResources/rhvoice
         type: folder
         buildPhase: resources"""

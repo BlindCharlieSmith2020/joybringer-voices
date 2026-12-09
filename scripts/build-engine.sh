@@ -119,6 +119,13 @@ done
 
 compile "$CC" "-I$ROOT/Engine/include $ESPEAK_INC $FLITE_INC -Wall" "$ROOT/Engine/jbv_engine.c"
 compile "$CC" "-I$ROOT/Engine/include -Wall" "$ROOT/Engine/jbv_text.c"
+compile "$CC" "-I$ROOT/Engine/include -Wall" "$ROOT/Engine/jbv_maori.c"
+# Piper/VITS runner (Kiwi voice): uses ONNX Runtime whenever its headers are given.
+if [ -n "${ORT_INCLUDE:-}" ]; then
+  compile "$CC" "-I$ROOT/Engine/include -I$ROOT/Engine -I$ORT_INCLUDE -DJBV_HAVE_ORT -Wall" "$ROOT/Engine/jbv_piper.c"
+else
+  compile "$CC" "-I$ROOT/Engine/include -I$ROOT/Engine -Wall" "$ROOT/Engine/jbv_piper.c"
+fi
 
 # Kokoro ONNX Runtime path is off unless JB_ENABLE_KOKORO=1 and ORT headers are present.
 if [ "${JB_ENABLE_KOKORO:-}" = 1 ] && [ -n "${ORT_INCLUDE:-}" ]; then

@@ -39,6 +39,7 @@ public final class JBVSettings {
             Keys.spoonerbotEnabled: true,
             Keys.backwardsSoundMode: BackwardsSoundMode.phrase.rawValue,
             Keys.previewRate: 1.0,
+            Keys.maoriPronunciation: true,
             Keys.previewVoice: VoiceCatalog.nvspNZ,
         ])
     }
@@ -48,6 +49,13 @@ public final class JBVSettings {
         static let backwardsSoundMode = "backwardsSoundMode"
         static let previewRate = "previewRate"
         static let previewVoice = "previewVoice"
+        static let maoriPronunciation = "maoriPronunciation"
+    }
+
+    /// Speak Māori words with Māori pronunciation (eSpeak NG mi rules). Default on.
+    public var maoriPronunciation: Bool {
+        get { defaults.object(forKey: Keys.maoriPronunciation) == nil ? true : defaults.bool(forKey: Keys.maoriPronunciation) }
+        set { defaults.set(newValue, forKey: Keys.maoriPronunciation) }
     }
 
     public var spoonerbotEnabled: Bool {

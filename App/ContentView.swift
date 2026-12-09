@@ -14,6 +14,8 @@ struct ContentView: View {
     @State private var spoonerbot = JBVSettings.shared.spoonerbotEnabled
     @State private var backwardsMode = JBVSettings.shared.backwardsSoundMode
     @State private var refreshMessage = ""
+    @State private var maori = JBVSettings.shared.maoriPronunciation
+    static let maoriTestPhrase = "Kia ora, welcome to Whangārei, Aotearoa. The whānau are in Taupō, Kaitaia and Tauranga."
 
     private var voice: JBVVoice { VoiceCatalog.voice(id: voiceID) }
 
@@ -52,6 +54,13 @@ struct ContentView: View {
                     }
                     .accessibilityHint("Speaks the text with the chosen voice")
 
+                    Button {
+                        player.speak(Self.maoriTestPhrase, voice: voice, rate: rate)
+                    } label: {
+                        Label("Test Māori pronunciation", systemImage: "globe.asia.australia")
+                    }
+                    .accessibilityHint("Says: Kia ora, welcome to Whangārei, Aotearoa, with the chosen voice")
+
                     Button(role: .destructive) {
                         player.stop()
                     } label: {
@@ -60,6 +69,16 @@ struct ContentView: View {
                     .disabled(!player.isSpeaking)
                 } header: {
                     Text("Try a voice")
+                }
+
+                Section {
+                    Toggle("Māori pronunciation", isOn: $maori)
+                        .accessibilityHint("When on, Māori words and place names such as Whangārei and Aotearoa are spoken with Māori pronunciation")
+                        .onChange(of: maori) { JBVSettings.shared.maoriPronunciation = $0 }
+                } header: {
+                    Text("Pronunciation")
+                } footer: {
+                    Text("eSpeak NG and Kiwi voices use eSpeak NG's Māori rules for Māori words. Flite and RHVoice voices use English-friendly respellings.")
                 }
 
                 Section {

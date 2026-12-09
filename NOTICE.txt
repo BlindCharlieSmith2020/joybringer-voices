@@ -84,6 +84,24 @@ also include ONNX Runtime (MIT licence, Copyright (c) Microsoft Corporation;
 https://github.com/microsoft/onnxruntime) and the Kokoro licence text as
 kokoro/LICENSE-Kokoro-Apache-2.0.txt inside the extension.
 
+Kiwi voices (Kiwi, Kiwi Bloke and their Spoonerbot, Backwards Spelled and Backwards
+Sound versions): Piper voice en_GB-vctk-medium by Michael Hansen / rhasspy
+(https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_GB/vctk/medium, pinned
+revision 7e394cbe8861b97c4b4bccbae60f2ce57dcd916f), fine-tuned from the hifi_tts_92
+base model and trained on the CSTR VCTK Corpus 0.92 (Christophe Veaux, Junichi
+Yamagishi, Kirsten MacDonald; University of Edinburgh, Centre for Speech Technology
+Research). Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0),
+https://creativecommons.org/licenses/by/4.0/. Changes made: the model was converted
+from float32 to float16 to make it smaller; only speakers p335 (New Zealand English,
+female) and p374 (Australian English, male) are offered. The model runs with our own
+ONNX Runtime code (GPL-2.0-or-later), not the GPL-3 Piper engine.
+
+ONNX Runtime (runs the Kiwi model). MIT licence. Copyright (c) Microsoft Corporation.
+https://github.com/microsoft/onnxruntime
+
+Māori pronunciation: eSpeak NG's Māori (mi) rules (GPL-3.0-or-later, part of eSpeak
+NG), plus an original word list, detector and respelling table written for this app.
+
 RHVoice (commit 8a819d0b481bb40c4c62f5293d1997e5918625c9). Library LGPL-2.1-or-later,
 hts_engine under the modified BSD licence of the HTS Working Group; compiled here
 without MAGE and without boost, so no GPL-only part is needed (the app as a whole is

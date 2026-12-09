@@ -81,7 +81,56 @@ int main(int argc, char **argv)
         printf("%s kokoro without runtime reports unavailable or works\n",
                (jbv_kokoro_synth("af_heart", "h", 1.0f, &k) <= 0) ? "ok  " : "FAIL");
     }
-    if (argc > 3) {
+    {
+        /* Māori pronunciation */
+        const char *yes[] = {"Whangārei", "Whangarei", "Taupō", "Kaitaia", "Tauranga", "Aotearoa", "kia", "ora", "whānau", "te", "reo", "Ngunguru"};
+        const char *no[] = {"where", "orange", "tongue", "Charlie", "welcome", "Wellington", "the", "kite"};
+        for (unsigned i = 0; i < sizeof yes / sizeof *yes; i++)
+            if (!jbv_maori_is_word(yes[i], (int)strlen(yes[i]))) { printf("FAIL maori word %s\n", yes[i]); failures++; }
+        for (unsigned i = 0; i < sizeof no / sizeof *no; i++)
+            if (jbv_maori_is_word(no[i], (int)strlen(no[i]))) { printf("FAIL not maori %s\n", no[i]); failures++; }
+        printf("ok   maori word detection checked (%u yes, %u no)\n", (unsigned)(sizeof yes / sizeof *yes), (unsigned)(sizeof no / sizeof *no));
+        const char *phrase = "Kia ora, welcome to Whangārei, Aotearoa";
+        char *rs = jbv_maori_respell(phrase);
+        int good = rs && strstr(rs, "Fah-ngah-ray") && strstr(rs, "welcome");
+        printf("%s respell: %s\n", good ? "ok  " : "FAIL", rs ? rs : "(null)");
+        if (!good) failures++;
+        jbv_free(rs);
+        char *mixed = jbv_espeak_ipa_mixed("en-GB-x-rp", phrase, 1);
+        char *plain = jbv_espeak_ipa_mixed("en-GB-x-rp", phrase, 0);
+        good = mixed && plain && strcmp(mixed, plain) != 0 && strstr(mixed, "ŋaː");
+        printf("%s mixed ipa: %s\n     plain ipa: %s\n", good ? "ok  " : "FAIL", mixed ? mixed : "", plain ? plain : "");
+        if (!good) failures++;
+        long long ids[4000];
+        int nid = mixed ? jbv_piper_ids(mixed, ids, 4000) : 0;
+        printf("%s piper ids: %d\n", nid > 40 ? "ok  " : "FAIL", nid);
+        if (nid <= 40) failures++;
+        if (argc > 4 && nid > 0) {
+            FILE *f = fopen(argv[4], "w");
+            for (int i = 0; f && i < nid; i++) fprintf(f, "%lld ", ids[i]);
+            if (f) fclose(f);
+        }
+        jbv_free(mixed);
+        jbv_free(plain);
+        jbv_audio m1, m0;
+        int r1 = jbv_espeak_synth_mixed("en-NZ+Denis4", phrase, 175, 50, 50, 0, 1, &m1);
+        int r0 = jbv_espeak_synth_mixed("en-NZ+Denis4", phrase, 175, 50, 50, 0, 0, &m0);
+        good = r1 == 0 && r0 == 0 && m1.count > 10000 && m0.count > 10000 && m1.count != m0.count;
+        printf("%s espeak maori synth: on=%d samples, off=%d samples\n", good ? "ok  " : "FAIL", m1.count, m0.count);
+        if (!good) failures++;
+        if (outdir && r1 == 0) { char p[512]; snprintf(p, sizeof p, "%s/maori-espeak.wav", outdir); write_wav(p, &m1); }
+        jbv_audio_free(&m1);
+        jbv_audio_free(&m0);
+        /* Fun tricks used by the Kiwi male/female voices */
+        char *sp = jbv_spoonerise("Settings heading");
+        char *bw = jbv_reverse_words("Charlie");
+        good = sp && bw && strcmp(sp, "Hettings seading") == 0 && strcmp(bw, "eilrahc") == 0;
+        printf("%s kiwi tricks: %s / %s\n", good ? "ok  " : "FAIL", sp ? sp : "", bw ? bw : "");
+        if (!good) failures++;
+        jbv_free(sp);
+        jbv_free(bw);
+    }
+    if (argc > 3 && argv[3][0]) {
         const char *rh[] = {"Slt", "Bdl", "Clb", "Alan", "Ksp", "Dasha-Eng"};
         int init = jbv_rhvoice_init(argv[3]);
         printf("%s rhvoice init=%d\n", init == 0 ? "ok  " : "FAIL", init);

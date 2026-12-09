@@ -57,6 +57,25 @@ int jbv_kokoro_init(const char *model_path, const char *voices_dir);
 int jbv_kokoro_synth(const char *voice, const char *ipa_utf8, float speed, jbv_audio *out);
 void jbv_kokoro_unload(void);
 
+/* Māori pronunciation helpers (jbv_maori.c). */
+int jbv_maori_is_word(const char *utf8_word, int nbytes);
+/* Split text into runs of Māori / non-Māori words. Returns run count. */
+int jbv_maori_runs(const char *utf8_text, int *starts, int *lens, int *is_maori, int max);
+/* Replace Māori words with English-friendly respellings (for Flite/RHVoice). */
+char *jbv_maori_respell(const char *utf8_text);
+/* IPA like jbv_espeak_ipa, but Māori words use eSpeak NG's mi rules when maori != 0. */
+char *jbv_espeak_ipa_mixed(const char *voice, const char *utf8_text, int maori);
+/* Like jbv_espeak_synth, but Māori words are spoken with eSpeak NG's mi rules
+ * (keeping the voice's variant) when maori != 0 and the voice is English. */
+int jbv_espeak_synth_mixed(const char *voice, const char *utf8_text, int rate_wpm, int pitch,
+                           int range, int word_gap, int maori, jbv_audio *out);
+
+/* Piper-format VITS voice through ONNX Runtime (jbv_piper.c). 22,050 Hz. */
+int jbv_piper_init(const char *model_path);
+int jbv_piper_ids(const char *ipa, long long *ids, int max);
+int jbv_piper_synth(const char *ipa, int speaker, float length_scale, float noise_scale,
+                    float noise_w, jbv_audio *out);
+
 /* RHVoice (LGPL-2.1+/GPL-3+). data_dir holds RHVoice's "voices" and
  * "languages" folders. rate and pitch are multipliers (1.0 = normal).
  * Negative return means "not available". */

@@ -263,3 +263,93 @@ void jbv_retro_crush(short *s, int n, int sample_rate, int target_hz, int bits, 
         s[i] = (short)(v > 32767 ? 32767 : (v < -32768 ? -32768 : v));
     }
 }
+
+/* ------------------------------------------------------------ Māori mixing */
+
+#define JBV_MAX_RUNS 256
+
+static int english_voice(const char *voice)
+{
+    return voice && (voice[0] == 'e' || voice[0] == 'E') && (voice[1] == 'n' || voice[1] == 'N');
+}
+
+static void maori_voice_name(const char *voice, char *out, size_t cap)
+{
+    const char *plus = voice ? strchr(voice, '+') : NULL;
+    snprintf(out, cap, "mi-jbv%s", plus ? plus : "");
+}
+
+char *jbv_espeak_ipa_mixed(const char *voice, const char *utf8_text, int maori)
+{
+    if (!maori || !utf8_text) return jbv_espeak_ipa(voice, utf8_text);
+    int st[JBV_MAX_RUNS], ln[JBV_MAX_RUNS], mi[JBV_MAX_RUNS];
+    int n = jbv_maori_runs(utf8_text, st, ln, mi, JBV_MAX_RUNS);
+    size_t cap = strlen(utf8_text) * 4 + 64, used = 0;
+    char *out = (char *)malloc(cap);
+    if (!out) return NULL;
+    out[0] = 0;
+    for (int i = 0; i < n; i++) {
+        char *piece = (char *)malloc((size_t)ln[i] + 1);
+        if (!piece) continue;
+        memcpy(piece, utf8_text + st[i], (size_t)ln[i]);
+        piece[ln[i]] = 0;
+        char *ipa = jbv_espeak_ipa(mi[i] ? "mi-jbv" : voice, piece);
+        free(piece);
+        if (!ipa) continue;
+        size_t pl = strlen(ipa);
+        if (used + pl + 2 >= cap) {
+            cap = (cap + pl) * 2;
+            char *g = (char *)realloc(out, cap);
+            if (!g) { free(ipa); break; }
+            out = g;
+        }
+        if (used && out[used - 1] != ' ') out[used++] = ' ';
+        memcpy(out + used, ipa, pl);
+        used += pl;
+        out[used] = 0;
+        free(ipa);
+    }
+    return out;
+}
+
+int jbv_espeak_synth_mixed(const char *voice, const char *utf8_text, int rate_wpm, int pitch,
+                           int range, int word_gap, int maori, jbv_audio *out)
+{
+    if (!maori || !english_voice(voice) || !utf8_text)
+        return jbv_espeak_synth(voice, utf8_text, rate_wpm, pitch, range, word_gap, out);
+    int st[JBV_MAX_RUNS], ln[JBV_MAX_RUNS], mi[JBV_MAX_RUNS];
+    int n = jbv_maori_runs(utf8_text, st, ln, mi, JBV_MAX_RUNS);
+    if (n <= 1 && (n == 0 || !mi[0]))
+        return jbv_espeak_synth(voice, utf8_text, rate_wpm, pitch, range, word_gap, out);
+    char mvoice[256];
+    maori_voice_name(voice, mvoice, sizeof mvoice);
+    jbv_buf all = {0};
+    int rate = g_espeak_rate;
+    for (int i = 0; i < n; i++) {
+        char *piece = (char *)malloc((size_t)ln[i] + 1);
+        if (!piece) continue;
+        memcpy(piece, utf8_text + st[i], (size_t)ln[i]);
+        piece[ln[i]] = 0;
+        jbv_audio a;
+        int r = jbv_espeak_synth(mi[i] ? mvoice : voice, piece, rate_wpm, pitch, range, word_gap, &a);
+        free(piece);
+        if (r == 0 && a.count > 0) {
+            if (all.n + a.count > all.cap) {
+                int c = all.cap ? all.cap : 16384;
+                while (c < all.n + a.count) c *= 2;
+                short *g = (short *)realloc(all.s, (size_t)c * sizeof(short));
+                if (g) { all.s = g; all.cap = c; }
+            }
+            if (all.n + a.count <= all.cap) {
+                memcpy(all.s + all.n, a.samples, (size_t)a.count * sizeof(short));
+                all.n += a.count;
+            }
+            rate = a.sample_rate;
+        }
+        jbv_audio_free(&a);
+    }
+    out->samples = all.s;
+    out->count = all.n;
+    out->sample_rate = rate;
+    return all.n > 0 ? 0 : -4;
+}

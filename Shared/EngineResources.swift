@@ -35,6 +35,13 @@ public enum EngineResources {
         dataParentURL?.appendingPathComponent("kokoro/voices")
     }
 
+    /// Kiwi voice: Piper en_GB-vctk-medium (CC BY 4.0), fp16, bundled in the extension.
+    public static var piperModelURL: URL? {
+        guard let u = dataParentURL?.appendingPathComponent("piper/en_GB-vctk-medium-fp16.onnx"),
+              FileManager.default.fileExists(atPath: u.path) else { return nil }
+        return u
+    }
+
     /// RHVoice data folder (language data and voices), when bundled.
     public static var rhvoiceDataURL: URL? {
         guard let u = dataParentURL?.appendingPathComponent("rhvoice"),
