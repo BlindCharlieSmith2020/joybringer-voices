@@ -176,5 +176,6 @@ extension VoiceCatalog {
     }
 
     /// Saved Studio voices, ready to play.
-    public static var studioVoices: [JBVVoice] { StudioStore.shared.load().map(resolve) }
+    /// From the App Group, or in the VoiceOver extension from the shared keychain when there is no App Group.
+    public static var studioVoices: [JBVVoice] { StudioSource.voices().map(resolve) }
 }

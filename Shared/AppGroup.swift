@@ -13,17 +13,25 @@ public enum AppGroup {
     /// The group name used by the unsigned IPA.
     public static let builtInName = "group.nz.charlie.joybringervoices"
 
-    /// App Group ids found in a provisioning profile file (embedded.mobileprovision).
-    /// The file is a signed blob with a plain XML property list inside it.
-    public static func groups(inProfile data: Data) -> [String] {
+    /// The property list inside a provisioning profile file (embedded.mobileprovision),
+    /// which is a signed blob with plain XML in the middle.
+    public static func profilePlist(_ data: Data) -> [String: Any]? {
         let start = Data("<?xml".utf8), end = Data("</plist>".utf8)
-        guard let s = data.range(of: start), let e = data.range(of: end, in: s.lowerBound..<data.endIndex) else { return [] }
+        guard let s = data.range(of: start), let e = data.range(of: end, in: s.lowerBound..<data.endIndex) else { return nil }
         let xml = data.subdata(in: s.lowerBound..<e.upperBound)
-        guard let plist = try? PropertyListSerialization.propertyList(from: xml, options: [], format: nil) as? [String: Any],
-              let ents = plist["Entitlements"] as? [String: Any],
+        return try? PropertyListSerialization.propertyList(from: xml, options: [], format: nil) as? [String: Any]
+    }
+
+    /// App Group ids found in a provisioning profile file.
+    public static func groups(inProfile data: Data) -> [String] {
+        guard let ents = profilePlist(data)?["Entitlements"] as? [String: Any],
               let groups = ents["com.apple.security.application-groups"] as? [String] else { return [] }
         return groups
     }
+
+    /// This bundle's own provisioning profile, if it was signed with one.
+    public static let profile: [String: Any]? = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision")
+        .flatMap { try? Data(contentsOf: $0) }.flatMap(profilePlist)
 
     /// Candidate group ids, best first: the built-in name, groups from this bundle's profile,
     /// groups listed in Info.plist by sideloading tools, then names derived from the bundle id.

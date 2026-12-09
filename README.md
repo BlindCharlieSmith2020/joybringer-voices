@@ -31,7 +31,7 @@ plus a fully VoiceOver-accessible app for previews and settings.
 
 **eSpeak NG voice variants**: every variant shipped with eSpeak NG (`voices/!v`), plus 166 extra community variants Charlie supplied, each speaking New Zealand English. That is 270 variants in this group, plus the featured, BoopBot, RHVoice, Flite and accent voices: 307 voices in the default 1.3.0 app.
 
-## Voice Studio (new in 1.4.0, fixed and extended in 1.4.1)
+## Voice Studio (new in 1.4.0, fixed and extended in 1.4.1 and 1.4.2)
 
 Make your own VoiceOver voices. Open the app and choose **Voice Studio**.
 
@@ -70,6 +70,22 @@ the App Group, so the app looks at the groups this install was really signed wit
 embedded provisioning profile) instead of trusting one fixed name. Voices saved in a
 private folder by 1.4.0 are moved to the shared one on first launch.
 
+**No App Group? (new in 1.4.2)** Sideloadly does not register App Groups, so the app
+and its VoiceOver voice can't share files, and the voice can't know about voices you make.
+1.4.2 does two things about that:
+
+- **Voice Studio presets**, a new group after all the existing ones: every preset
+  (Cave, Stadium, Robot, Chipmunk, Giant, Ghost, Old Radio, Alien) on Kiwi and on Kiwi
+  Bloke, 16 voices named like "Studio Cave (Kiwi)". Everything about them is built into
+  the app, so they work in VoiceOver in every install, with no shared storage.
+- **Shared keychain.** If the install's signature allows a keychain group shared by the
+  app and its extension, the app copies your saved voices there and the VoiceOver voice
+  reads them. The status block says whether VoiceOver has confirmed it.
+
+If neither works, the status block says so. To get your own voices into VoiceOver, reinstall
+with a tool that registers App Groups for the app and its extension, such as AltStore,
+SideStore or Impactor, with your Apple ID. Existing voices and groups are unchanged.
+
 **Voice from a recording.** Record up to a minute in the app or import an audio file
 from Files. VoiceOver tells you when recording starts (after the tone) and how long
 you recorded, and you feel a tap every 10 seconds. Before a voice is made you have
@@ -88,7 +104,8 @@ RBJ-cookbook filters, a comb and all-pass reverb, and delay-line effects. Speed 
 done by the speech engine itself. Effects run per sentence inside the voice extension,
 on the synthesis queue rather than the real-time audio thread. Echo and reverb carry
 on across sentences and ring out at the end, for up to 1.2 seconds.
-Saved voices live in a JSON file in the App Group, which the VoiceOver extension reads.
+Saved voices live in a JSON file in the App Group, which the VoiceOver extension reads
+(or, with no App Group, a copy in the shared keychain when the signature allows it).
 
 Tests: tests/jbv_fx_test.c (DSP mapping, pitch accuracy, effects) and
 tests/studio_model_test (spoken values, presets, save and load). CI runs both.
@@ -105,7 +122,7 @@ VoiceOver, Speech, Voice, English, and pick a JoyBringer voice.
 GitHub Actions (`.github/workflows/build.yml`) fetches eSpeak NG Charlie, Flite
 and the redistributable RHVoice English voices at pinned commits, builds
 `libjbvengine.a` for arm64, generates the Xcode project with XcodeGen and
-packages `JoyBringerVoices-1.4.1-unsigned.ipa`.
+packages `JoyBringerVoices-1.4.2-unsigned.ipa`.
 
 Kokoro is behind the `JB_ENABLE_KOKORO` flag (default off). The default build
 does not download the model, the voice style files or ONNX Runtime. To produce

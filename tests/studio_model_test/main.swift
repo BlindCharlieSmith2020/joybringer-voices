@@ -169,5 +169,14 @@ check("a private store writes no diagnostics", privateDiag.diagnostics() == nil)
 try? FileManager.default.removeItem(at: diagDir)
 
 try? FileManager.default.removeItem(at: dir)
+
+// 1.4.2: shared keychain groups worked out from a provisioning profile.
+check("keychain group from wildcard", StudioKeychain.candidates(keychainGroups: ["ABCDE12345.*"], prefixes: ["ABCDE12345"]) == ["ABCDE12345.nz.charlie.joybringervoices.studio"])
+check("keychain explicit group kept", StudioKeychain.candidates(keychainGroups: ["T.nz.charlie.joybringervoices.shared", "T.other"], prefixes: []) == ["T.nz.charlie.joybringervoices.shared"])
+check("keychain none without profile", StudioKeychain.candidates(keychainGroups: [], prefixes: []).isEmpty)
+let kcProfile = Data("junk<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>ApplicationIdentifierPrefix</key><array><string>ZZ99</string></array><key>Entitlements</key><dict><key>keychain-access-groups</key><array><string>ZZ99.*</string></array></dict></dict></plist>junk".utf8)
+let kcPlist = AppGroup.profilePlist(kcProfile)
+check("profile plist parsed", (kcPlist?["ApplicationIdentifierPrefix"] as? [String]) == ["ZZ99"])
+check("profile keychain groups", ((kcPlist?["Entitlements"] as? [String: Any])?["keychain-access-groups"] as? [String]) == ["ZZ99.*"])
 print(failures == 0 ? "\nall Voice Studio model tests passed" : "\n\(failures) FAILED")
 exit(failures == 0 ? 0 : 1)

@@ -40,7 +40,7 @@ public final class JoyBringerAudioUnit: AVSpeechSynthesisProviderAudioUnit {
             let studio = VoiceCatalog.studioVoices
             if Date().timeIntervalSince(lastListingNote) > 2 {
                 lastListingNote = Date()
-                StudioStore.shared.updateDiagnostics { d in
+                StudioSource.updateDiagnostics { d in
                     d.listedAt = Date()
                     d.listedBuiltIn = VoiceCatalog.all.count
                     d.listedStudio = studio.count
@@ -65,10 +65,10 @@ public final class JoyBringerAudioUnit: AVSpeechSynthesisProviderAudioUnit {
         let requestedID = speechRequest.voice.identifier
         let voice = VoiceCatalog.voice(id: requestedID)
         if StudioStore.isStudioID(requestedID) {
-            let found = StudioStore.shared.voice(id: requestedID) != nil
+            let found = StudioSource.voice(id: requestedID) != nil
             let effects = voice.studio.map { !$0.fx.isNeutralAudio } ?? false
             let baseName = voice.studio.map { VoiceCatalog.builtIn(id: $0.baseVoiceID).name }
-            StudioStore.shared.updateDiagnostics { d in
+            StudioSource.updateDiagnostics { d in
                 d.spokeAt = Date()
                 d.spokeVoiceName = voice.name
                 d.spokeIsStudio = true

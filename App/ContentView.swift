@@ -190,7 +190,7 @@ struct VoicePickerView: View {
                     .accessibilityHint("Double tap to use no base voice and hear a sample")
                 }
             }
-            ForEach(VoiceGroup.allCases.filter { includeStudio || $0 != .studio }, id: \.self) { group in
+            ForEach(VoiceGroup.allCases.filter { includeStudio || ($0 != .studio && $0 != .studioPresets) }, id: \.self) { group in
                 let voices = VoiceCatalog.voices(in: group).filter {
                     search.isEmpty || $0.name.localizedCaseInsensitiveContains(search)
                 }

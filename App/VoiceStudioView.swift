@@ -32,18 +32,21 @@ final class StudioLibrary: ObservableObject {
 
     func save(_ v: StudioVoice) throws {
         try store.upsert(v)
+        StudioSource.publish()
         reload()
         Announce.refreshSystemVoices()
     }
 
     func delete(_ v: StudioVoice) throws {
         try store.delete(id: v.id)
+        StudioSource.publish()
         reload()
         Announce.refreshSystemVoices()
     }
 
     func duplicate(_ v: StudioVoice) throws -> StudioVoice? {
         let copy = try store.duplicate(id: v.id)
+        StudioSource.publish()
         reload()
         Announce.refreshSystemVoices()
         return copy
@@ -52,6 +55,7 @@ final class StudioLibrary: ObservableObject {
     func rename(_ v: StudioVoice, to name: String) throws -> String {
         let unique = store.uniqueName(name, excluding: v.id, reserved: Set(VoiceCatalog.all.map { $0.name }))
         try store.rename(id: v.id, to: unique)
+        StudioSource.publish()
         reload()
         Announce.refreshSystemVoices()
         return unique
@@ -96,9 +100,7 @@ struct VoiceStudioView: View {
             } header: {
                 Text("Make a voice")
             } footer: {
-                Text(library.store.usingSharedContainer
-                     ? "Saved voices appear in Settings, Accessibility, VoiceOver, Speech, Voice, English, under their own names."
-                     : "Shared storage isn't available in this install, so VoiceOver can't see Studio voices. Previews still work. Sideloading with app groups kept fixes this.")
+                Text(StudioHelp.footer)
             }
 
             Section {
@@ -370,9 +372,7 @@ struct StudioEditorView: View {
             isNew = false
             var msg = "Saved \(draft.name)."
             if wanted.lowercased() != draft.name.lowercased() { msg += " That name was taken, so it's called \(draft.name)." }
-            msg += library.store.usingSharedContainer
-                ? " Find it in Settings, Accessibility, VoiceOver, Speech, Voice, English."
-                : " Shared storage isn't available in this install, so VoiceOver can't see it yet."
+            msg += StudioHelp.afterSave
             if isHeavy { msg += " " + Self.heavyText }
             status = msg
         } catch {
@@ -427,6 +427,33 @@ struct FXControl: View {
     }
 }
 
+/// Plain words for where Studio voices can reach VoiceOver in this install.
+enum StudioHelp {
+    static let presetsWhere = "The Voice Studio presets voices, such as Studio Cave (Kiwi), are in Settings, Accessibility, VoiceOver, Speech, Voice, English, and work in every install."
+
+    static var footer: String {
+        switch StudioSource.channel {
+        case .appGroup:
+            return "Saved voices appear in Settings, Accessibility, VoiceOver, Speech, Voice, English, under their own names."
+        case .keychain:
+            return "This install has no App Group, so your saved voices go to VoiceOver through the shared keychain instead. After saving, check Is VoiceOver seeing your voices, below."
+        case .none:
+            return "This install has no shared storage, so VoiceOver can't see voices you make here, though previews work. " + presetsWhere + " To get your own voices into VoiceOver, see Is VoiceOver seeing your voices, below."
+        }
+    }
+
+    static var afterSave: String {
+        switch StudioSource.channel {
+        case .appGroup, .keychain:
+            return " Find it in Settings, Accessibility, VoiceOver, Speech, Voice, English."
+        case .none:
+            return " VoiceOver can't see it in this install, but the preview works. The Voice Studio presets voices do work in VoiceOver."
+        }
+    }
+
+    static let reinstallAdvice = "To get your own voices into VoiceOver, reinstall JoyBringer Voices with a sideloading tool that registers App Groups for the app and its VoiceOver extension, such as AltStore, SideStore or Impactor, using your Apple ID. Sideloadly doesn't register App Groups."
+}
+
 /// Shows whether the app and the VoiceOver extension share storage, and what VoiceOver last did.
 struct VoiceConnectionView: View {
     @ObservedObject var library: StudioLibrary
@@ -443,16 +470,27 @@ struct VoiceConnectionView: View {
     private var lines: [String] {
         var out: [String] = []
         let saved = library.voices.count
-        out.append(library.store.usingSharedContainer
-                   ? "Shared storage with VoiceOver: working. \(saved) saved Studio voice\(saved == 1 ? "" : "s")."
-                   : "Shared storage with VoiceOver: not available. VoiceOver cannot see Studio voices in this install.")
-        if library.store.usingSharedContainer {
+        let channel = StudioSource.channel
+        switch channel {
+        case .appGroup:
+            out.append("Shared storage with VoiceOver: working. \(saved) saved Studio voice\(saved == 1 ? "" : "s").")
+        case .keychain:
+            out.append("Shared storage (App Group): not available in this install. JoyBringer is passing your \(saved) saved Studio voice\(saved == 1 ? "" : "s") to VoiceOver through the shared keychain instead.")
+        case .none:
+            out.append("Shared storage with VoiceOver: not available. This install has no App Group and no shared keychain, so VoiceOver can't see the voices you make. Previews in this app still work.")
+            out.append("What works now: " + StudioHelp.presetsWhere)
+            out.append(StudioHelp.reinstallAdvice)
+        }
+        if channel != .none {
             if let d = diag, let at = d.listedAt {
-                out.append("VoiceOver last loaded the voice list \(ago(at)). It saw \(d.listedStudio) Studio voice\(d.listedStudio == 1 ? "" : "s")" +
+                out.append("VoiceOver last loaded the voice list \(ago(at)). It saw \(d.listedStudio) of your Studio voice\(d.listedStudio == 1 ? "" : "s")" +
                            (d.listedStudioNames.isEmpty ? "." : ": " + d.listedStudioNames.joined(separator: ", ") + "."))
                 if d.listedStudio < saved {
                     out.append("That is fewer than you have saved. Tap Refresh voices below, then check Settings, Accessibility, VoiceOver, Speech, Voice, English.")
                 }
+            } else if channel == .keychain {
+                out.append("VoiceOver hasn't confirmed it can read the keychain yet. Tap Refresh voices below, open Settings, Accessibility, VoiceOver, Speech, Voice, English, then come back and tap Check again.")
+                out.append("If it still isn't confirmed, the keychain isn't reaching VoiceOver in this install either. " + StudioHelp.presetsWhere + " " + StudioHelp.reinstallAdvice)
             } else {
                 out.append("VoiceOver hasn't loaded the voice list yet. Tap Refresh voices below, then open Settings, Accessibility, VoiceOver, Speech, Voice, English.")
             }
@@ -471,19 +509,20 @@ struct VoiceConnectionView: View {
                 Text(item.element).font(.footnote)
             }
             Button("Refresh voices in iOS Settings") {
+                StudioSource.publish()
                 Announce.refreshSystemVoices()
                 library.reload()
-                diag = library.store.diagnostics()
+                diag = StudioSource.diagnostics()
                 note = "Sent \(VoiceCatalog.all.count) built-in and \(library.voices.count) Studio voices to iOS."
                 Announce.say(note)
             }
             .accessibilityHint("Tells iOS to reload the voice list, then updates this status")
             Button("Check again") {
                 library.reload()
-                diag = library.store.diagnostics()
+                diag = StudioSource.diagnostics()
                 Announce.say("Status updated.")
             }
         }
-        .onAppear { diag = library.store.diagnostics() }
+        .onAppear { diag = StudioSource.diagnostics() }
     }
 }

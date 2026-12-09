@@ -34,6 +34,8 @@ public enum VoiceGroup: String, CaseIterable {
     case flite = "Flite voices"
     case accents = "eSpeak NG English accents"
     case variants = "eSpeak NG voice variants"
+    /// Added in 1.4.2 after every older group, so nothing before it moves.
+    case studioPresets = "Voice Studio presets"
 }
 
 public struct JBVVoice: Identifiable, Equatable {
@@ -72,7 +74,7 @@ public enum VoiceCatalog {
 
     /// Any voice, including saved Voice Studio voices.
     public static func voice(id: String) -> JBVVoice {
-        if StudioStore.isStudioID(id), let s = StudioStore.shared.voice(id: id) { return resolve(s) }
+        if StudioStore.isStudioID(id), let s = StudioSource.voice(id: id) { return resolve(s) }
         return builtIn(id: id)
     }
 
@@ -178,7 +180,45 @@ public enum VoiceCatalog {
                                  isFemale: v.female,
                                  summary: "eSpeak NG variant \(v.file), New Zealand English."))
         }
+        list += studioPresetVoices(from: list)
         return list
+    }
+
+    /// Prefix for the ready-made Studio preset voices. Unlike saved Studio voices ("studio-<uuid>"),
+    /// everything about them is in the app itself, so VoiceOver can use them in any install,
+    /// even without shared storage.
+    public static let presetPrefix = prefix + "studiopreset-"
+
+    static func presetID(_ preset: StudioPreset, baseTag: String) -> String {
+        presetPrefix + preset.name.lowercased().replacingOccurrences(of: " ", with: "-") + "-" + baseTag
+    }
+
+    /// Every Voice Studio preset on the Kiwi female and Kiwi Bloke voices
+    /// (NV Speech Player New Zealand if the Kiwi voices aren't in this build).
+    private static func studioPresetVoices(from list: [JBVVoice]) -> [JBVVoice] {
+        let wanted: [(id: String, tag: String, label: String)] = [
+            (kiwiFemale, "kiwi", "Kiwi"),
+            (prefix + "kiwi-bloke-p374", "kiwi-bloke", "Kiwi Bloke"),
+        ]
+        var bases = wanted.compactMap { w in list.first { $0.id == w.id }.map { (voice: $0, tag: w.tag, label: w.label) } }
+        if bases.isEmpty, let nv = list.first(where: { $0.id == nvspNZ }) { bases = [(nv, "nvsp", "NV Speech Player")] }
+        var out: [JBVVoice] = []
+        for b in bases {
+            for p in StudioPreset.all {
+                let id = presetID(p, baseTag: b.tag)
+                let name = "Studio \(p.name) (\(b.label))"
+                let s = StudioVoice(id: id, name: name, baseVoiceID: b.voice.id, fx: p.fx)
+                let base = b.voice
+                out.append(JBVVoice(id: id, name: name, engine: base.engine, trick: base.trick, group: .studioPresets,
+                                    isFemale: base.isFemale, languages: base.languages,
+                                    rate: base.rate * p.fx.speedMultiplier, pitch: base.pitch, range: base.range,
+                                    wordGap: base.wordGap,
+                                    summary: "Ready-made Voice Studio preset on \(base.name). \(p.summary) Works in VoiceOver in every install.",
+                                    crushHz: base.crushHz, crushBits: base.crushBits, crushGain: base.crushGain,
+                                    studio: s))
+            }
+        }
+        return out
     }
 
     public static let kiwiFemale = prefix + "kiwi-p335"
