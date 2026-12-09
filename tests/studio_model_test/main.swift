@@ -56,7 +56,6 @@ check("Giant is lower and bigger", StudioPreset.all[4].fx[.pitch] < 0 && StudioP
 
 // --- save and load
 let dir = FileManager.default.temporaryDirectory.appendingPathComponent("jbv-studio-test-\(UUID().uuidString)")
-defer { try? FileManager.default.removeItem(at: dir) }
 let store = StudioStore(directory: dir)
 check("empty store loads nothing", store.load().isEmpty)
 
@@ -106,5 +105,6 @@ check("tolerant decoding", tolerant.count == 1 && tolerant[0].kind == .effects &
 try! "not json".data(using: .utf8)!.write(to: store.fileURL)
 check("a broken file loads as empty, without crashing", StudioStore(directory: dir).load().isEmpty)
 
+try? FileManager.default.removeItem(at: dir)
 print(failures == 0 ? "\nall Voice Studio model tests passed" : "\n\(failures) FAILED")
 exit(failures == 0 ? 0 : 1)
