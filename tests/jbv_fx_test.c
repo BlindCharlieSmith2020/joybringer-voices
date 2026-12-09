@@ -128,7 +128,7 @@ int main(void)
         jbv_fx_process(fx, buf, n + tail);
         double late = 0; for (int i = n + tail / 10; i < n + tail / 5; i++) late += fabs(buf[i]);
         char what[80]; snprintf(what, sizeof what, "reverb %s rings and stays bounded", jbv_fx_room_name(room));
-        truth(what, late > 0 && bounded(buf, n + tail) && tail <= SR * 5 / 2);
+        truth(what, late > 0 && bounded(buf, n + tail) && tail <= SR * 6 / 5);
         free(buf); jbv_fx_free(fx);
     }
 

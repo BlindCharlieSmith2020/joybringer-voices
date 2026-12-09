@@ -316,7 +316,8 @@ jbv_fx *jbv_fx_new(const jbv_fx_params *params, int sample_rate)
     if (fail) { jbv_fx_free(fx); return NULL; }
     fx->vol = jbv_fx_db_to_gain(p->volume_db);
 
-    /* Tail: what is still ringing after the last sentence (capped at 2.5 s). */
+    /* Tail: what is still ringing after the last utterance. Capped at 1.2 s so VoiceOver
+     * never waits long before its next utterance (the app fades the end). */
     float tail = 0;
     if (p->echo_mix > 0) {
         float repeats = fx->echo_fb > 0.01f ? logf(0.003f) / logf(fx->echo_fb) : 1;
@@ -324,7 +325,7 @@ jbv_fx *jbv_fx_new(const jbv_fx_params *params, int sample_rate)
     }
     if (fx->rv_on) tail = fmaxf(tail, rt60 * 0.8f + pre / 1000.0f);
     if (p->chorus > 0 || p->flanger > 0) tail = fmaxf(tail, 0.05f);
-    if (tail > 2.5f) tail = 2.5f;
+    if (tail > 1.2f) tail = 1.2f;
     fx->tail = (int)(tail * fs);
     return fx;
 }
@@ -725,9 +726,11 @@ void jbv_fx_match(const jbv_fx_analysis *t, const jbv_fx_analysis *b, jbv_fx_par
     if (t->f0_hz > 0 && b->f0_hz > 0)
         p->pitch_semitones = clampf(12.0f * log2f(t->f0_hz / b->f0_hz), -12, 12);
     if (t->centroid_hz > 0 && b->centroid_hz > 0) {
-        /* Half of the brightness difference is treated as vocal-tract size; the EQ takes the rest. */
-        float fr = powf(t->centroid_hz / b->centroid_hz, 0.5f);
-        p->size_percent = clampf(-200.0f * log2f(fr), -60, 60);
+        /* Part of a brightness difference comes from pitch, which is already matched. Half of
+         * what is left is treated as vocal-tract size; the EQ takes the rest. */
+        float pitch_ratio = (t->f0_hz > 0 && b->f0_hz > 0) ? t->f0_hz / b->f0_hz : 1.0f;
+        float fr = powf((t->centroid_hz / b->centroid_hz) / powf(pitch_ratio, 0.5f), 0.5f);
+        p->size_percent = clampf(-200.0f * log2f(fr), -40, 40);
     }
     for (int k = 0; k < JBV_FX_EQ_BANDS; k++)
         p->eq_db[k] = clampf(0.6f * (t->band_db[k] - b->band_db[k]), -8, 8);

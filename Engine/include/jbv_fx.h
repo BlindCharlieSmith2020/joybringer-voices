@@ -71,7 +71,7 @@ jbv_fx *jbv_fx_new(const jbv_fx_params *p, int sample_rate);
 void jbv_fx_free(jbv_fx *fx);
 void jbv_fx_reset(jbv_fx *fx);
 void jbv_fx_process(jbv_fx *fx, float *buf, int n);
-/* Samples of tail (echo and reverb ring-out) worth rendering after the last chunk, capped. */
+/* Samples of tail (echo and reverb ring-out) worth rendering after the last chunk, capped at 1.2 s. */
 int jbv_fx_tail_samples(const jbv_fx *fx);
 
 /* Recording analysis, for "make a voice from a recording". */

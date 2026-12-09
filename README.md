@@ -75,7 +75,7 @@ TD-PSOLA pitch shifting with our own pitch tracker, windowed-sinc resampling for
 RBJ-cookbook filters, a comb and all-pass reverb, and delay-line effects. Speed is
 done by the speech engine itself. Effects run per sentence inside the voice extension,
 on the synthesis queue rather than the real-time audio thread. Echo and reverb carry
-on across sentences and ring out at the end, up to 2.5 seconds.
+on across sentences and ring out at the end, for up to 1.2 seconds.
 Saved voices live in a JSON file in the App Group, which the VoiceOver extension reads.
 
 Tests: tests/jbv_fx_test.c (DSP mapping, pitch accuracy, effects) and

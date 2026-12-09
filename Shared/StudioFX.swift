@@ -44,13 +44,13 @@ extension FXSettings {
         return jbv_fx_is_neutral(&p) != 0
     }
 
-    /// Rough CPU estimate. Above 12 the app warns that VoiceOver may feel slower.
+    /// Rough CPU estimate. At 14 or more the app warns that VoiceOver may feel slower.
     public var costEstimate: Double {
         var p = cParams
         return Double(jbv_fx_cost(&p))
     }
 
-    public static let heavyCost = 12.0
+    public static let heavyCost = 14.0
 
     /// Copy the matched pitch, size and EQ from the engine block.
     mutating func applyMatch(_ p: jbv_fx_params) {
@@ -89,7 +89,7 @@ public final class StudioFXChain {
 
     /// Process one sentence of speech followed by an optional pause.
     public func process(speech: [Float], pauseSamples: Int = 0) -> [Float] {
-        let start = CFAbsoluteTimeGetCurrent()
+        let start = ProcessInfo.processInfo.systemUptime
         var out = speech
         if needsShift && !speech.isEmpty {
             var p = params
@@ -107,7 +107,7 @@ public final class StudioFXChain {
         out.withUnsafeMutableBufferPointer { buf in
             jbv_fx_process(fx, buf.baseAddress, Int32(buf.count))
         }
-        processingSeconds += CFAbsoluteTimeGetCurrent() - start
+        processingSeconds += ProcessInfo.processInfo.systemUptime - start
         audioSeconds += Double(out.count) / Double(sampleRate)
         return out
     }
@@ -122,7 +122,7 @@ public final class StudioFXChain {
         }
         guard let last = out.lastIndex(where: { abs($0) > 0.0015 }) else { return [] }
         out.removeSubrange((last + 1)...)
-        let fade = min(out.count, Int(sampleRate) / 20)
+        let fade = min(out.count, Int(sampleRate) / 4)
         for i in 0..<fade {
             out[out.count - fade + i] *= Float(fade - i) / Float(fade)
         }

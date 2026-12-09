@@ -242,9 +242,11 @@ public final class StudioStore {
 
     public static let shared: StudioStore = {
         let fm = FileManager.default
+        #if !os(Linux)
         if let group = fm.containerURL(forSecurityApplicationGroupIdentifier: appGroup) {
             return StudioStore(directory: group.appendingPathComponent("VoiceStudio"), shared: true)
         }
+        #endif
         let local = (fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first ?? fm.temporaryDirectory)
             .appendingPathComponent("VoiceStudio")
         return StudioStore(directory: local, shared: false)
