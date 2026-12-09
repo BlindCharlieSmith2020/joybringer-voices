@@ -31,7 +31,7 @@ plus a fully VoiceOver-accessible app for previews and settings.
 
 **eSpeak NG voice variants**: every variant shipped with eSpeak NG (`voices/!v`), plus 166 extra community variants Charlie supplied, each speaking New Zealand English. That is 270 variants in this group, plus the featured, BoopBot, RHVoice, Flite and accent voices: 307 voices in the default 1.3.0 app.
 
-## Voice Studio (new in 1.4.0)
+## Voice Studio (new in 1.4.0, fixed and extended in 1.4.1)
 
 Make your own VoiceOver voices. Open the app and choose **Voice Studio**.
 
@@ -57,6 +57,18 @@ delete it.
 
 If a mix is heavy (pitch or size together with lots of other effects), the app
 warns you, because VoiceOver might start talking a moment later.
+
+**Base voice: None.** In the editor, Base voice, choose **None** (at the top of the list)
+to make a voice with no base voice. It uses plain built-in speech (eSpeak NG New
+Zealand English with no character of its own: no preset pitch, speed or tricks), so only
+your effects shape the sound. Saved None voices work in VoiceOver like any other.
+
+**Is VoiceOver seeing your voices?** The Voice Studio screen has a status block. It says
+whether the app and the VoiceOver voice share storage, how many Studio voices VoiceOver
+last loaded, and what it last spoke. Sideloading tools re-sign the app and usually rename
+the App Group, so the app looks at the groups this install was really signed with (the
+embedded provisioning profile) instead of trusting one fixed name. Voices saved in a
+private folder by 1.4.0 are moved to the shared one on first launch.
 
 **Voice from a recording.** Record up to a minute in the app or import an audio file
 from Files. VoiceOver tells you when recording starts (after the tone) and how long
@@ -93,7 +105,7 @@ VoiceOver, Speech, Voice, English, and pick a JoyBringer voice.
 GitHub Actions (`.github/workflows/build.yml`) fetches eSpeak NG Charlie, Flite
 and the redistributable RHVoice English voices at pinned commits, builds
 `libjbvengine.a` for arm64, generates the Xcode project with XcodeGen and
-packages `JoyBringerVoices-1.4.0-unsigned.ipa`.
+packages `JoyBringerVoices-1.4.1-unsigned.ipa`.
 
 Kokoro is behind the `JB_ENABLE_KOKORO` flag (default off). The default build
 does not download the model, the voice style files or ONNX Runtime. To produce
