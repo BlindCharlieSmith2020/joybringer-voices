@@ -31,6 +31,10 @@ jobs:
         if: env.JB_ENABLE_KOKORO == '1'
         run: scripts/fetch-kokoro.sh
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: Fetch Kiwi voice (Piper en_GB-vctk-medium, CC BY 4.0) and make fp16
         run: scripts/fetch-piper.sh
 

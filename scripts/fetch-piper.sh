@@ -18,7 +18,7 @@ curl -fL --retry 4 -o "$OUT/en_GB-vctk-medium.onnx.json" "$BASE/en_GB-vctk-mediu
 curl -fL --retry 4 -o "$OUT/MODEL_CARD.txt" "$BASE/MODEL_CARD"
 if [ ! -x "$WORK/venv/bin/python" ]; then
   python3 -m venv "$WORK/venv"
-  "$WORK/venv/bin/pip" install -q "onnx==1.19.1" "onnxruntime==1.23.2" numpy
+  "$WORK/venv/bin/pip" install -q "onnx>=1.17,<2" "onnxruntime>=1.20,<2" numpy
 fi
 "$WORK/venv/bin/python" - "$WORK/en_GB-vctk-medium.onnx" "$OUT/en_GB-vctk-medium-fp16.onnx" <<'PY'
 import sys, onnx, numpy as np, onnxruntime as ort
