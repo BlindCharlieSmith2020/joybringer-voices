@@ -24,6 +24,17 @@ struct ContentView: View {
             Form {
                 Section {
                     NavigationLink {
+                        VoiceStudioView()
+                    } label: {
+                        Label("Voice Studio", systemImage: "slider.horizontal.3")
+                    }
+                    .accessibilityHint("Make your own voices with effects such as echo, reverb, pitch and robot, or from a recording")
+                } footer: {
+                    Text("New in 1.4.0: make your own VoiceOver voices.")
+                }
+
+                Section {
+                    NavigationLink {
                         VoicePickerView(selection: $voiceID) { picked in
                             player.speak("Kia ora! This is \(picked.name).", voice: picked, rate: rate)
                         }
@@ -146,12 +157,14 @@ struct ContentView: View {
 
 struct VoicePickerView: View {
     @Binding var selection: String
+    /// Voice Studio bases are built-in voices only.
+    var includeStudio = true
     var onPick: (JBVVoice) -> Void
     @State private var search = ""
 
     var body: some View {
         List {
-            ForEach(VoiceGroup.allCases, id: \.self) { group in
+            ForEach(VoiceGroup.allCases.filter { includeStudio || $0 != .studio }, id: \.self) { group in
                 let voices = VoiceCatalog.voices(in: group).filter {
                     search.isEmpty || $0.name.localizedCaseInsensitiveContains(search)
                 }

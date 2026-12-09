@@ -31,6 +31,56 @@ plus a fully VoiceOver-accessible app for previews and settings.
 
 **eSpeak NG voice variants**: every variant shipped with eSpeak NG (`voices/!v`), plus 166 extra community variants Charlie supplied, each speaking New Zealand English. That is 270 variants in this group, plus the featured, BoopBot, RHVoice, Flite and accent voices: 307 voices in the default 1.3.0 app.
 
+## Voice Studio (new in 1.4.0)
+
+Make your own VoiceOver voices. Open the app and choose **Voice Studio**.
+
+**Effects.** Pick any JoyBringer voice as the base, then add effects. Every
+control is a VoiceOver slider: swipe up or down to change it, and VoiceOver says
+the new value.
+
+- Voice shape: pitch (up or down 12 semitones), size (bigger or smaller, with the
+  pitch kept), speed
+- Space: reverb rooms (small room, bathroom, hall, cave, stadium, cathedral), echo
+  with delay and repeats
+- Movement: chorus, flanger, phaser, tremolo
+- Grit and robots: distortion, robot ring modulator, bit-crusher, filters
+  (telephone, old radio, walkie-talkie, muffled behind a door, megaphone)
+- Tone: five-band EQ (bass, low middle, middle, presence, treble) and volume
+
+Presets to start from: Cave, Stadium, Robot, Chipmunk, Giant, Ghost, Old Radio
+and Alien. Type your own preview text, then choose **Preview**. VoiceOver says when
+the preview starts and finishes. **Save** puts the voice in Settings,
+Accessibility, VoiceOver, Speech, Voice, English, under the name you gave it.
+In the list of your voices, swipe up or down on a voice to rename, duplicate or
+delete it.
+
+If a mix is heavy (pitch or size together with lots of other effects), the app
+warns you, because VoiceOver might start talking a moment later.
+
+**Voice from a recording.** Record up to a minute in the app or import an audio file
+from Files. VoiceOver tells you when recording starts (after the tone) and how long
+you recorded, and you feel a tap every 10 seconds. Before a voice is made you have
+to turn on: "This is my voice, or I have permission from the person speaking."
+
+This makes a **matched voice, not a clone.** The app measures the recording's pitch,
+vocal size and tone, picks the closer of Kiwi and Kiwi Bloke, and sets pitch, size
+and EQ so the voice moves toward the person. It won't sound like them. Everything
+happens on the device, nothing is uploaded, no API keys are involved, and the
+recording is deleted after it is measured. Matched voices can have effects too.
+See docs/VOICE-CLONING-RESEARCH.md for what real on-device cloning would take.
+
+**How it works.** All the effects are our own code (Engine/jbv_fx.c, GPL-2.0-or-later):
+TD-PSOLA pitch shifting with our own pitch tracker, windowed-sinc resampling for size,
+RBJ-cookbook filters, a comb and all-pass reverb, and delay-line effects. Speed is
+done by the speech engine itself. Effects run per sentence inside the voice extension,
+on the synthesis queue rather than the real-time audio thread. Echo and reverb carry
+on across sentences and ring out at the end, up to 2.5 seconds.
+Saved voices live in a JSON file in the App Group, which the VoiceOver extension reads.
+
+Tests: tests/jbv_fx_test.c (DSP mapping, pitch accuracy, effects) and
+tests/studio_model_test (spoken values, presets, save and load). CI runs both.
+
 ## Install
 
 The IPA is unsigned. Sign it with your own Apple ID using a sideloading tool
@@ -43,7 +93,7 @@ VoiceOver, Speech, Voice, English, and pick a JoyBringer voice.
 GitHub Actions (`.github/workflows/build.yml`) fetches eSpeak NG Charlie, Flite
 and the redistributable RHVoice English voices at pinned commits, builds
 `libjbvengine.a` for arm64, generates the Xcode project with XcodeGen and
-packages `JoyBringerVoices-1.3.0-unsigned.ipa`.
+packages `JoyBringerVoices-1.4.0-unsigned.ipa`.
 
 Kokoro is behind the `JB_ENABLE_KOKORO` flag (default off). The default build
 does not download the model, the voice style files or ONNX Runtime. To produce

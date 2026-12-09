@@ -1,0 +1,414 @@
+// JoyBringer Voices: Voice Studio screens (voice list and the effects editor).
+// Copyright (C) 2026 Charlie Smith and the JoyBringer Voices contributors.
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+import AVFoundation
+import SwiftUI
+import UIKit
+
+enum Announce {
+    static func say(_ text: String) {
+        UIAccessibility.post(notification: .announcement, argument: text)
+    }
+
+    /// Ask iOS to re-read the voice list so Studio voices appear in VoiceOver's settings.
+    static func refreshSystemVoices() {
+        if #available(iOS 17.0, *) {
+            AVSpeechSynthesisProviderVoice.updateSpeechVoices()
+        }
+    }
+}
+
+final class StudioLibrary: ObservableObject {
+    @Published var voices: [StudioVoice] = []
+    let store = StudioStore.shared
+
+    init() { reload() }
+
+    func reload() { voices = store.load() }
+
+    func save(_ v: StudioVoice) throws {
+        try store.upsert(v)
+        reload()
+        Announce.refreshSystemVoices()
+    }
+
+    func delete(_ v: StudioVoice) throws {
+        try store.delete(id: v.id)
+        reload()
+        Announce.refreshSystemVoices()
+    }
+
+    func duplicate(_ v: StudioVoice) throws -> StudioVoice? {
+        let copy = try store.duplicate(id: v.id)
+        reload()
+        Announce.refreshSystemVoices()
+        return copy
+    }
+
+    func rename(_ v: StudioVoice, to name: String) throws -> String {
+        let unique = store.uniqueName(name, excluding: v.id, reserved: Set(VoiceCatalog.all.map { $0.name }))
+        try store.rename(id: v.id, to: unique)
+        reload()
+        Announce.refreshSystemVoices()
+        return unique
+    }
+
+    /// A sensible base: the voice being tried on the main screen, else Kiwi, else NV Speech Player.
+    static var defaultBaseID: String {
+        let current = JBVSettings.shared.previewVoice
+        if VoiceCatalog.isBuiltIn(current) { return current }
+        if VoiceCatalog.isBuiltIn(VoiceCatalog.kiwiFemale) { return VoiceCatalog.kiwiFemale }
+        return VoiceCatalog.nvspNZ
+    }
+
+    func newDraft(name: String, fx: FXSettings = FXSettings()) -> StudioVoice {
+        StudioVoice(name: store.uniqueName(name, reserved: Set(VoiceCatalog.all.map { $0.name })),
+                    baseVoiceID: Self.defaultBaseID, fx: fx)
+    }
+}
+
+struct VoiceStudioView: View {
+    @StateObject private var library = StudioLibrary()
+    @State private var renaming: StudioVoice?
+    @State private var renameText = ""
+    @State private var deleting: StudioVoice?
+
+    var body: some View {
+        List {
+            Section {
+                NavigationLink {
+                    StudioEditorView(library: library, draft: library.newDraft(name: "My voice"), isNew: true)
+                } label: {
+                    Label("New voice with effects", systemImage: "slider.horizontal.3")
+                }
+                .accessibilityHint("Pick a voice and add effects such as echo, reverb and pitch")
+
+                NavigationLink {
+                    RecordingVoiceView(library: library)
+                } label: {
+                    Label("New voice from a recording", systemImage: "mic")
+                }
+                .accessibilityHint("Record or import someone talking, and get a voice tuned to sound closer to them")
+            } header: {
+                Text("Make a voice")
+            } footer: {
+                Text(library.store.usingSharedContainer
+                     ? "Saved voices appear in Settings, Accessibility, VoiceOver, Speech, Voice, English, under their own names."
+                     : "Shared storage isn't available in this install, so VoiceOver can't see Studio voices. Previews still work. Sideloading with app groups kept fixes this.")
+            }
+
+            Section {
+                ForEach(StudioPreset.all) { preset in
+                    NavigationLink {
+                        StudioEditorView(library: library, draft: library.newDraft(name: preset.name, fx: preset.fx), isNew: true)
+                    } label: {
+                        VStack(alignment: .leading) {
+                            Text(preset.name)
+                            Text(preset.summary).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityHint("Opens the editor with the \(preset.name) effects ready to try")
+                }
+            } header: {
+                Text("Start from a preset")
+            }
+
+            Section {
+                if library.voices.isEmpty {
+                    Text("No saved voices yet.")
+                }
+                ForEach(library.voices) { v in
+                    NavigationLink {
+                        StudioEditorView(library: library, draft: v, isNew: false)
+                    } label: {
+                        VStack(alignment: .leading) {
+                            Text(v.name)
+                            Text(VoiceCatalog.resolve(v).summary).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityHint("Opens the editor. Swipe up or down for rename, duplicate and delete.")
+                    .accessibilityAction(named: "Rename") { startRename(v) }
+                    .accessibilityAction(named: "Duplicate") { duplicate(v) }
+                    .accessibilityAction(named: "Delete") { deleting = v }
+                    .swipeActions {
+                        Button("Delete", role: .destructive) { deleting = v }
+                        Button("Duplicate") { duplicate(v) }
+                        Button("Rename") { startRename(v) }
+                    }
+                    .contextMenu {
+                        Button("Rename") { startRename(v) }
+                        Button("Duplicate") { duplicate(v) }
+                        Button("Delete", role: .destructive) { deleting = v }
+                    }
+                }
+            } header: {
+                Text("Your voices")
+            }
+        }
+        .navigationTitle("Voice Studio")
+        .onAppear { library.reload() }
+        .alert("Rename voice", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+            TextField("New name", text: $renameText)
+            Button("Rename") {
+                if let v = renaming {
+                    do {
+                        let name = try library.rename(v, to: renameText)
+                        Announce.say("Renamed to \(name).")
+                    } catch {
+                        Announce.say("Couldn't rename: \(error.localizedDescription)")
+                    }
+                }
+                renaming = nil
+            }
+            Button("Cancel", role: .cancel) { renaming = nil }
+        }
+        .alert("Delete \(deleting?.name ?? "voice")?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
+            Button("Delete", role: .destructive) {
+                if let v = deleting {
+                    do {
+                        try library.delete(v)
+                        Announce.say("Deleted \(v.name).")
+                    } catch {
+                        Announce.say("Couldn't delete: \(error.localizedDescription)")
+                    }
+                }
+                deleting = nil
+            }
+            Button("Cancel", role: .cancel) { deleting = nil }
+        } message: {
+            Text("It will be removed from VoiceOver's voice list. If VoiceOver is using it, VoiceOver switches back to a built-in voice.")
+        }
+    }
+
+    private func startRename(_ v: StudioVoice) {
+        renameText = v.name
+        renaming = v
+    }
+
+    private func duplicate(_ v: StudioVoice) {
+        do {
+            if let copy = try library.duplicate(v) { Announce.say("Duplicated as \(copy.name).") }
+        } catch {
+            Announce.say("Couldn't duplicate: \(error.localizedDescription)")
+        }
+    }
+}
+
+struct StudioEditorView: View {
+    @ObservedObject var library: StudioLibrary
+    @State private var draft: StudioVoice
+    @State private var isNew: Bool
+    @State private var previewText = "Kia ora Charlie! This is my Voice Studio voice. Settings, button. Fish and chips in Whangārei."
+    @State private var status = ""
+    @StateObject private var player = PreviewPlayer()
+
+    init(library: StudioLibrary, draft: StudioVoice, isNew: Bool) {
+        self.library = library
+        var d = draft
+        if !VoiceCatalog.isBuiltIn(d.baseVoiceID) { d.baseVoiceID = StudioLibrary.defaultBaseID }
+        _draft = State(initialValue: d)
+        _isNew = State(initialValue: isNew)
+    }
+
+    private var base: JBVVoice { VoiceCatalog.builtIn(id: draft.baseVoiceID) }
+
+    private var isHeavy: Bool {
+        draft.fx.costEstimate >= FXSettings.heavyCost || (player.lastEffectsLoad ?? 0) > 0.25
+    }
+
+    private static let heavyText = "Heads up: this mix is heavy. VoiceOver may start talking a moment later with it. Turning off a few effects, especially pitch or size together with several others, keeps it snappy."
+
+    var body: some View {
+        Form {
+            Section {
+                TextField("Voice name", text: $draft.name)
+                    .accessibilityLabel("Voice name")
+                    .accessibilityHint("The name shown in VoiceOver's voice list")
+                NavigationLink {
+                    VoicePickerView(selection: $draft.baseVoiceID, includeStudio: false) { picked in
+                        player.speak("This is \(picked.name).", voice: picked, rate: 1.0)
+                    }
+                } label: {
+                    LabeledContent("Base voice", value: base.name)
+                }
+                .accessibilityHint("Choose which JoyBringer voice the effects are added to")
+                if let r = draft.recording {
+                    Text("Matched to \(r.source), \(Int(r.seconds.rounded())) seconds, pitch about \(Int(r.pitchHz.rounded())) hertz. This is a matched voice, not a clone of the person.")
+                        .font(.footnote)
+                }
+            } header: {
+                Text("Name and base voice")
+            }
+
+            Section {
+                TextField("Preview text", text: $previewText, axis: .vertical)
+                    .lineLimit(1...5)
+                    .accessibilityLabel("Preview text")
+                    .accessibilityHint("Type what the preview should say")
+                Button {
+                    preview()
+                } label: {
+                    Label("Preview", systemImage: "play.fill")
+                }
+                .accessibilityHint("Speaks the preview text with this voice and its effects")
+                Button(role: .destructive) {
+                    player.stop()
+                    Announce.say("Preview stopped.")
+                } label: {
+                    Label("Stop preview", systemImage: "stop.fill")
+                }
+                .disabled(!player.isSpeaking)
+                if isHeavy {
+                    Text(Self.heavyText)
+                        .font(.footnote)
+                        .foregroundStyle(.orange)
+                }
+                if let load = player.lastEffectsLoad {
+                    Text("Effects used about \(max(1, Int((load * 100).rounded()))) percent of real time in the last preview.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            } header: {
+                Text("Preview")
+            }
+
+            Section {
+                DisclosureGroup("Apply a preset") {
+                    ForEach(StudioPreset.all) { preset in
+                        Button {
+                            draft.fx = preset.fx
+                            Announce.say("\(preset.name) effects applied.")
+                        } label: {
+                            VStack(alignment: .leading) {
+                                Text(preset.name)
+                                Text(preset.summary).font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityHint("Replaces the current effects with the \(preset.name) preset")
+                    }
+                }
+                Button("Reset all effects") {
+                    draft.fx = FXSettings()
+                    Announce.say("All effects reset.")
+                }
+            } header: {
+                Text("Presets")
+            } footer: {
+                Text("Effects now: \(draft.fx.summary).")
+            }
+
+            ForEach(FXSection.allCases) { section in
+                Section {
+                    ForEach(FXParam.params(in: section)) { param in
+                        FXControl(param: param, fx: $draft.fx)
+                    }
+                } header: {
+                    Text(section.rawValue)
+                }
+            }
+
+            Section {
+                Button {
+                    save()
+                } label: {
+                    Label(isNew ? "Save voice" : "Save changes", systemImage: "square.and.arrow.down")
+                }
+                .accessibilityHint("Saves this voice so VoiceOver can use it")
+                if !status.isEmpty {
+                    Text(status).font(.footnote)
+                }
+            }
+        }
+        .navigationTitle(isNew ? "New voice" : draft.name)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Save") { save() }
+                    .accessibilityHint("Saves this voice so VoiceOver can use it")
+            }
+        }
+        .onDisappear { player.stop() }
+    }
+
+    private func preview() {
+        let text = previewText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let voice = VoiceCatalog.resolve(draft)
+        player.onFinish = { Announce.say("Preview finished.") }
+        Announce.say("Preview starting.")
+        player.speak(text.isEmpty ? "Kia ora! This is \(draft.name)." : text, voice: voice, rate: 1.0,
+                     startDelay: UIAccessibility.isVoiceOverRunning ? 1.0 : 0)
+    }
+
+    private func save() {
+        let wanted = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !wanted.isEmpty else {
+            status = "Please type a name for the voice first."
+            Announce.say(status)
+            return
+        }
+        Announce.say("Saving.")
+        draft.name = library.store.uniqueName(wanted, excluding: draft.id, reserved: Set(VoiceCatalog.all.map { $0.name }))
+        do {
+            try library.save(draft)
+            isNew = false
+            var msg = "Saved \(draft.name)."
+            if wanted.lowercased() != draft.name.lowercased() { msg += " That name was taken, so it's called \(draft.name)." }
+            msg += library.store.usingSharedContainer
+                ? " Find it in Settings, Accessibility, VoiceOver, Speech, Voice, English."
+                : " Shared storage isn't available in this install, so VoiceOver can't see it yet."
+            if isHeavy { msg += " " + Self.heavyText }
+            status = msg
+        } catch {
+            status = "Couldn't save: \(error.localizedDescription)"
+        }
+        Announce.say(status)
+    }
+}
+
+/// One effect control: a slider (VoiceOver adjustable, value spoken) or a named choice.
+struct FXControl: View {
+    let param: FXParam
+    @Binding var fx: FXSettings
+
+    /// About 24 VoiceOver swipes from one end to the other, on the slider's own steps.
+    private var voiceOverStep: Double {
+        let s = param.spec
+        let width = s.range.upperBound - s.range.lowerBound
+        return max(s.step, ((width / 24) / s.step).rounded() * s.step)
+    }
+
+    var body: some View {
+        let spec = param.spec
+        if param.isChoice {
+            Picker(spec.label, selection: Binding(get: { Int(fx[param]) }, set: { fx[param] = Double($0) })) {
+                ForEach(Array(param.choices.enumerated()), id: \.offset) { item in
+                    Text(item.element).tag(item.offset)
+                }
+            }
+            .accessibilityHint(spec.hint)
+        } else {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text(spec.label)
+                    Spacer()
+                    Text(param.spoken(fx[param])).foregroundStyle(.secondary)
+                }
+                .accessibilityHidden(true)
+                Slider(value: Binding(get: { fx[param] }, set: { fx[param] = $0 }), in: spec.range, step: spec.step)
+                    .accessibilityLabel(spec.label)
+                    .accessibilityValue(param.spoken(fx[param]))
+                    .accessibilityHint(spec.hint)
+                    .accessibilityAdjustableAction { direction in
+                        switch direction {
+                        case .increment: fx[param] = fx[param] + voiceOverStep
+                        case .decrement: fx[param] = fx[param] - voiceOverStep
+                        @unknown default: break
+                        }
+                    }
+            }
+        }
+    }
+}

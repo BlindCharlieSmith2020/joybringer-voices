@@ -54,6 +54,13 @@ jobs:
           file "$F/onnxruntime" | tee ../ort-binary-type.txt
           ls "$F/Headers" | head
 
+      - name: Voice Studio tests (DSP mapping and effects, preset save and load)
+        run: |
+          clang -O2 -Wall -IEngine/include tests/jbv_fx_test.c Engine/jbv_fx.c -lm -o jbv_fx_test
+          ./jbv_fx_test
+          xcrun swiftc -O Shared/VoiceStudio.swift tests/studio_model_test/main.swift -o studio_model_test
+          ./studio_model_test
+
       - name: Engine tests on macOS
         run: |
           scripts/build-engine.sh engine-lib-host host
@@ -99,10 +106,10 @@ jobs:
           fi
           mkdir -p ipa/Payload
           cp -R "$APP" ipa/Payload/
-          (cd ipa && zip -qry ../JoyBringerVoices-1.3.0-unsigned.ipa Payload)
-          shasum -a 256 JoyBringerVoices-1.3.0-unsigned.ipa | tee JoyBringerVoices-1.3.0-unsigned.ipa.sha256
-          du -h JoyBringerVoices-1.3.0-unsigned.ipa
-          SIZE=$(stat -f%z JoyBringerVoices-1.3.0-unsigned.ipa)
+          (cd ipa && zip -qry ../JoyBringerVoices-1.4.0-unsigned.ipa Payload)
+          shasum -a 256 JoyBringerVoices-1.4.0-unsigned.ipa | tee JoyBringerVoices-1.4.0-unsigned.ipa.sha256
+          du -h JoyBringerVoices-1.4.0-unsigned.ipa
+          SIZE=$(stat -f%z JoyBringerVoices-1.4.0-unsigned.ipa)
           echo "IPA size in bytes: $SIZE"
           if [ "${JB_ENABLE_KOKORO}" != 1 ] && [ "$SIZE" -ge 104857600 ]; then
             echo "Default (no-Kokoro) IPA must stay under 100 MB; got $SIZE bytes" >&2
@@ -110,8 +117,8 @@ jobs:
           fi
           # Confirm the default build did not ship the Kokoro model or ONNX Runtime.
           if [ "${JB_ENABLE_KOKORO}" != 1 ]; then
-            unzip -l JoyBringerVoices-1.3.0-unsigned.ipa | grep -q "piper/en_GB-vctk-medium-fp16.onnx"
-            if unzip -l JoyBringerVoices-1.3.0-unsigned.ipa | grep -E "kokoro/model_quantized.onnx"; then
+            unzip -l JoyBringerVoices-1.4.0-unsigned.ipa | grep -q "piper/en_GB-vctk-medium-fp16.onnx"
+            if unzip -l JoyBringerVoices-1.4.0-unsigned.ipa | grep -E "kokoro/model_quantized.onnx"; then
               echo "Default IPA unexpectedly contains the Kokoro model" >&2
               exit 1
             fi
@@ -121,8 +128,8 @@ jobs:
         with:
           name: JoyBringerVoices-ipa
           path: |
-            JoyBringerVoices-1.3.0-unsigned.ipa
-            JoyBringerVoices-1.3.0-unsigned.ipa.sha256
+            JoyBringerVoices-1.4.0-unsigned.ipa
+            JoyBringerVoices-1.4.0-unsigned.ipa.sha256
 
       - uses: actions/upload-artifact@v4
         if: always()

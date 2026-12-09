@@ -25,6 +25,7 @@ public enum VoiceTrick: Equatable {
 }
 
 public enum VoiceGroup: String, CaseIterable {
+    case studio = "Voice Studio voices"
     case featured = "JoyBringer voices"
     case kiwi = "Kiwi human-sounding voices"
     case retro = "BoopBot retro robot voices"
@@ -56,6 +57,8 @@ public struct JBVVoice: Identifiable, Equatable {
     public var crushHz: Int = 0
     public var crushBits: Int = 0
     public var crushGain: Int = 100
+    /// Set for Voice Studio voices: the saved effects mix.
+    public var studio: StudioVoice? = nil
 }
 
 public enum VoiceCatalog {
@@ -67,12 +70,21 @@ public enum VoiceCatalog {
     public static let all: [JBVVoice] = build()
     private static let byID: [String: JBVVoice] = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
 
+    /// Any voice, including saved Voice Studio voices.
     public static func voice(id: String) -> JBVVoice {
+        if StudioStore.isStudioID(id), let s = StudioStore.shared.voice(id: id) { return resolve(s) }
+        return builtIn(id: id)
+    }
+
+    /// Built-in voices only (Studio voices never use another Studio voice as a base).
+    public static func builtIn(id: String) -> JBVVoice {
         byID[id] ?? all[0]
     }
 
+    public static func isBuiltIn(_ id: String) -> Bool { byID[id] != nil }
+
     public static func voices(in group: VoiceGroup) -> [JBVVoice] {
-        all.filter { $0.group == group }
+        group == .studio ? studioVoices : all.filter { $0.group == group }
     }
 
     private static func build() -> [JBVVoice] {

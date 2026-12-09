@@ -120,6 +120,7 @@ done
 compile "$CC" "-I$ROOT/Engine/include $ESPEAK_INC $FLITE_INC -Wall" "$ROOT/Engine/jbv_engine.c"
 compile "$CC" "-I$ROOT/Engine/include -Wall" "$ROOT/Engine/jbv_text.c"
 compile "$CC" "-I$ROOT/Engine/include -Wall" "$ROOT/Engine/jbv_maori.c"
+compile "$CC" "-I$ROOT/Engine/include -Wall" "$ROOT/Engine/jbv_fx.c"
 # Piper/VITS runner (Kiwi voice): uses ONNX Runtime whenever its headers are given.
 if [ -n "${ORT_INCLUDE:-}" ]; then
   compile "$CC" "-I$ROOT/Engine/include -I$ROOT/Engine -I$ORT_INCLUDE -DJBV_HAVE_ORT -Wall" "$ROOT/Engine/jbv_piper.c"

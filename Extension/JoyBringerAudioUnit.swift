@@ -34,7 +34,8 @@ public final class JoyBringerAudioUnit: AVSpeechSynthesisProviderAudioUnit {
 
     public override var speechVoices: [AVSpeechSynthesisProviderVoice] {
         get {
-            VoiceCatalog.all.map { v in
+            // Built-in voices, then the voices saved in Voice Studio.
+            (VoiceCatalog.all + VoiceCatalog.studioVoices).map { v in
                 let voice = AVSpeechSynthesisProviderVoice(name: v.name, identifier: v.id,
                                                            primaryLanguages: [v.languages[0]],
                                                            supportedLanguages: v.languages)
@@ -78,9 +79,15 @@ public final class JoyBringerAudioUnit: AVSpeechSynthesisProviderAudioUnit {
 
         let rate = ssml.rate
         let pitch = ssml.pitch
-        let render: (SpeechSegment) -> [Float] = { piece in
-            var out = piece.text.isEmpty ? [] : SpeechRenderer.shared.render(piece.text, voice: voice, rate: rate, pitch: pitch)
-            if piece.pauseMs > 0 { out += SpeechRenderer.silence(ms: piece.pauseMs) }
+        // Voice Studio voices: one effect chain per request, run on the synthesis side
+        // (never on the real-time render thread), so echo and reverb carry across sentences.
+        let chain: StudioFXChain? = voice.studio.flatMap { StudioFXChain(settings: $0.fx) }
+        let render: (SpeechSegment, Bool) -> [Float] = { piece, isLast in
+            let speech = piece.text.isEmpty ? [] : SpeechRenderer.shared.render(piece.text, voice: voice, rate: rate, pitch: pitch)
+            let pause = piece.pauseMs > 0 ? SpeechRenderer.silence(ms: piece.pauseMs).count : 0
+            guard let chain else { return speech + [Float](repeating: 0, count: pause) }
+            var out = chain.process(speech: speech, pauseSamples: pause)
+            if isLast { out += chain.tail() }
             return out
         }
 
@@ -90,7 +97,7 @@ public final class JoyBringerAudioUnit: AVSpeechSynthesisProviderAudioUnit {
             append(SpeechRenderer.silence(ms: 10), generation: myGeneration, done: true)
             return
         }
-        let firstAudio = render(first)
+        let firstAudio = render(first, pieces.count == 1)
         append(firstAudio.isEmpty ? SpeechRenderer.silence(ms: 10) : firstAudio,
                generation: myGeneration, done: pieces.count == 1)
         if pieces.count > 1 {
@@ -98,7 +105,7 @@ public final class JoyBringerAudioUnit: AVSpeechSynthesisProviderAudioUnit {
             workQueue.async { [weak self] in
                 for (i, piece) in rest.enumerated() {
                     guard let self, self.isCurrent(myGeneration) else { return }
-                    self.append(render(piece), generation: myGeneration, done: i == rest.count - 1)
+                    self.append(render(piece, i == rest.count - 1), generation: myGeneration, done: i == rest.count - 1)
                 }
             }
         }
