@@ -36,6 +36,8 @@ public enum VoiceGroup: String, CaseIterable {
     case variants = "eSpeak NG voice variants"
     /// Added in 1.4.2 after every older group, so nothing before it moves.
     case studioPresets = "Voice Studio presets"
+    /// Added in 1.4.3 after every older group, so nothing before it moves.
+    case feelings = "Feelings"
 }
 
 public struct JBVVoice: Identifiable, Equatable {
@@ -181,6 +183,7 @@ public enum VoiceCatalog {
                                  summary: "eSpeak NG variant \(v.file), New Zealand English."))
         }
         list += studioPresetVoices(from: list)
+        list += feelingVoices(from: list)
         return list
     }
 
@@ -332,5 +335,38 @@ public enum VoiceCatalog {
             seen[key, default: 0] += 1
             return seen[key]! > 1 ? VariantFile(file: v.file, name: "\(v.name) (\(v.file))", female: v.female) : v
         }
+    }
+
+    /// Prefix for the built-in Feelings voices (new in 1.4.3). Like the Studio presets,
+    /// everything about them is in the app itself, so VoiceOver can use them in any install.
+    public static let feelingPrefix = prefix + "feeling-"
+
+    /// The eight Feelings, each on Kiwi and on Kiwi Bloke
+    /// (NV Speech Player New Zealand if the Kiwi voices aren't in this build).
+    private static func feelingVoices(from list: [JBVVoice]) -> [JBVVoice] {
+        let wanted: [(id: String, tag: String, label: String)] = [
+            (kiwiFemale, "kiwi", "Kiwi"),
+            (prefix + "kiwi-bloke-p374", "kiwi-bloke", "Kiwi Bloke"),
+        ]
+        var bases = wanted.compactMap { w in list.first { $0.id == w.id }.map { (voice: $0, tag: w.tag, label: w.label) } }
+        if bases.isEmpty, let nv = list.first(where: { $0.id == nvspNZ }) { bases = [(nv, "nvsp", "NV Speech Player")] }
+        var out: [JBVVoice] = []
+        for b in bases {
+            for f in StudioPreset.feelings {
+                let slug = f.name.lowercased().replacingOccurrences(of: " ", with: "-")
+                let id = feelingPrefix + slug + "-" + b.tag
+                let name = "Feeling \(f.name) (\(b.label))"
+                let s = StudioVoice(id: id, name: name, baseVoiceID: b.voice.id, fx: f.fx)
+                let base = b.voice
+                out.append(JBVVoice(id: id, name: name, engine: base.engine, trick: base.trick, group: .feelings,
+                                    isFemale: base.isFemale, languages: base.languages,
+                                    rate: base.rate * f.fx.speedMultiplier, pitch: base.pitch, range: base.range,
+                                    wordGap: base.wordGap,
+                                    summary: "\(f.summary) On \(base.name). Works in VoiceOver in every install.",
+                                    crushHz: base.crushHz, crushBits: base.crushBits, crushGain: base.crushGain,
+                                    studio: s))
+            }
+        }
+        return out
     }
 }

@@ -86,6 +86,20 @@ If neither works, the status block says so. To get your own voices into VoiceOve
 with a tool that registers App Groups for the app and its extension, such as AltStore,
 SideStore or Impactor, with your Apple ID. Existing voices and groups are unchanged.
 
+**Feelings (new in 1.4.3).** A new group, **Feelings**, comes after all the other groups.
+It has eight feelings, each on Kiwi and on Kiwi Bloke, 16 voices named like
+"Feeling Happy (Kiwi)". Like the Voice Studio presets, they are built into the app, so
+they work in VoiceOver in every install, with no shared storage.
+
+- **Hungry**: slightly slower, weary and low-energy, with a touch of lower pitch.
+- **Angry**: faster, louder and harsher, with a light grit and an upper-middle boost.
+- **Happy**: higher, brighter and a bit faster, with a light chorus.
+- **Sad**: lower, slower and softer, with a darker tone and a touch of small-room reverb.
+- **Uncomfortable**: slightly uneven and wavering, at a normal pace.
+- **In Pain**: strained and tense, with a slight shake, slower and a little higher in pitch.
+- **Clean**: crisp, clear and bright, with a sparkly top end and very little effect.
+- **Spiritual**: calm, slower and warm, with a gentle hall reverb and a soft chorus.
+
 **Voice from a recording.** Record up to a minute in the app or import an audio file
 from Files. VoiceOver tells you when recording starts (after the tone) and how long
 you recorded, and you feel a tap every 10 seconds. Before a voice is made you have
@@ -122,7 +136,7 @@ VoiceOver, Speech, Voice, English, and pick a JoyBringer voice.
 GitHub Actions (`.github/workflows/build.yml`) fetches eSpeak NG Charlie, Flite
 and the redistributable RHVoice English voices at pinned commits, builds
 `libjbvengine.a` for arm64, generates the Xcode project with XcodeGen and
-packages `JoyBringerVoices-1.4.2-unsigned.ipa`.
+packages `JoyBringerVoices-1.4.3-unsigned.ipa`.
 
 Kokoro is behind the `JB_ENABLE_KOKORO` flag (default off). The default build
 does not download the model, the voice style files or ONNX Runtime. To produce

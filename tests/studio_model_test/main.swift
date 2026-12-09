@@ -178,5 +178,10 @@ let kcProfile = Data("junk<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><k
 let kcPlist = AppGroup.profilePlist(kcProfile)
 check("profile plist parsed", (kcPlist?["ApplicationIdentifierPrefix"] as? [String]) == ["ZZ99"])
 check("profile keychain groups", ((kcPlist?["Entitlements"] as? [String: Any])?["keychain-access-groups"] as? [String]) == ["ZZ99.*"])
+// 1.4.3: Feelings
+check("eight feelings in order", StudioPreset.feelings.map { $0.name } == ["Hungry", "Angry", "Happy", "Sad", "Uncomfortable", "In Pain", "Clean", "Spiritual"])
+check("feeling names don't clash with presets", Set(StudioPreset.feelings.map { $0.name }).isDisjoint(with: Set(StudioPreset.all.map { $0.name })))
+check("feelings have no echo (keeps latency low)", StudioPreset.feelings.allSatisfy { $0.fx[.echoMix] == 0 })
+check("feelings settings are on the control steps", StudioPreset.feelings.allSatisfy { f in FXParam.allCases.allSatisfy { p in p.normalize(f.fx[p]) == f.fx[p] } })
 print(failures == 0 ? "\nall Voice Studio model tests passed" : "\n\(failures) FAILED")
 exit(failures == 0 ? 0 : 1)

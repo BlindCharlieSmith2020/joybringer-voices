@@ -183,6 +183,30 @@ public struct StudioPreset: Identifiable {
                      fx: FXSettings([.pitch: 4, .size: -30, .ringHz: 220, .ringMix: 45, .phaser: 60, .chorus: 30,
                                      .tremoloRate: 7, .tremoloDepth: 30])),
     ]
+
+    /// Built-in Feelings voices (1.4.3): listed in their own "Feelings" group.
+    /// Kept light so VoiceOver stays clear and the effects add no long tail.
+    public static let feelings: [StudioPreset] = [
+        StudioPreset(name: "Hungry", summary: "Slightly slower, weary and low-energy, with a touch of lower pitch.",
+                     fx: FXSettings([.pitch: -1.5, .speed: 90, .volume: -2, .eqPresence: -2, .eqTreble: -3, .eqLowMid: 1])),
+        StudioPreset(name: "Angry", summary: "Faster and harsher, with a clipped edge and an upper-middle boost.",
+                     fx: FXSettings([.speed: 115, .volume: -3, .distortion: 15, .eqMid: 3, .eqPresence: 4, .eqBass: -3, .pitch: 1])),
+        StudioPreset(name: "Happy", summary: "Higher, brighter and a bit faster, with a light chorus.",
+                     fx: FXSettings([.pitch: 3, .speed: 110, .chorus: 20, .eqTreble: 3, .eqPresence: 2])),
+        StudioPreset(name: "Sad", summary: "Lower, slower and softer, with a darker tone and a touch of small-room reverb.",
+                     fx: FXSettings([.pitch: -3, .speed: 80, .volume: -3, .eqTreble: -5, .eqPresence: -3, .eqBass: 2,
+                                     .reverbRoom: 1, .reverbMix: 20])),
+        StudioPreset(name: "Uncomfortable", summary: "Slightly uneven and wavering, at a normal pace.",
+                     fx: FXSettings([.tremoloRate: 3.5, .tremoloDepth: 30, .speed: 95, .eqMid: 1])),
+        StudioPreset(name: "In Pain", summary: "Strained and tense, with a slight shake, slower and a little higher in pitch.",
+                     fx: FXSettings([.pitch: 2, .speed: 85, .tremoloRate: 7, .tremoloDepth: 40, .eqMid: 3, .eqPresence: 2,
+                                     .distortion: 8, .size: -10])),
+        StudioPreset(name: "Clean", summary: "Crisp, clear and bright, with a sparkly top end and very little effect.",
+                     fx: FXSettings([.eqBass: -2, .eqPresence: 3, .eqTreble: 5])),
+        StudioPreset(name: "Spiritual", summary: "Calm, slower and warm, with a gentle hall reverb and a soft chorus.",
+                     fx: FXSettings([.speed: 85, .reverbRoom: 3, .reverbMix: 20, .chorus: 20, .eqLowMid: 3, .eqBass: 2,
+                                     .eqTreble: -1])),
+    ]
 }
 
 /// What a "voice from a recording" was made from. The audio itself is not kept.
