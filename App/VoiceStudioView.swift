@@ -23,7 +23,10 @@ final class StudioLibrary: ObservableObject {
     @Published var voices: [StudioVoice] = []
     let store = StudioStore.shared
 
-    init() { reload() }
+    init() {
+        store.migrateLegacy()
+        reload()
+    }
 
     func reload() { voices = store.load() }
 
@@ -96,6 +99,12 @@ struct VoiceStudioView: View {
                 Text(library.store.usingSharedContainer
                      ? "Saved voices appear in Settings, Accessibility, VoiceOver, Speech, Voice, English, under their own names."
                      : "Shared storage isn't available in this install, so VoiceOver can't see Studio voices. Previews still work. Sideloading with app groups kept fixes this.")
+            }
+
+            Section {
+                VoiceConnectionView(library: library)
+            } header: {
+                Text("Is VoiceOver seeing your voices?")
             }
 
             Section {
@@ -228,13 +237,18 @@ struct StudioEditorView: View {
                     .accessibilityLabel("Voice name")
                     .accessibilityHint("The name shown in VoiceOver's voice list")
                 NavigationLink {
-                    VoicePickerView(selection: $draft.baseVoiceID, includeStudio: false) { picked in
-                        player.speak("This is \(picked.name).", voice: picked, rate: 1.0)
+                    VoicePickerView(selection: $draft.baseVoiceID, includeStudio: false, allowNone: true) { picked in
+                        let spoken = picked.id == StudioVoice.noBase ? "plain speech, with no base voice" : picked.name
+                        player.speak("This is \(spoken).", voice: picked, rate: 1.0)
                     }
                 } label: {
-                    LabeledContent("Base voice", value: base.name)
+                    LabeledContent("Base voice", value: draft.baseVoiceID == StudioVoice.noBase ? "None" : base.name)
                 }
-                .accessibilityHint("Choose which JoyBringer voice the effects are added to")
+                .accessibilityHint("Choose which JoyBringer voice the effects are added to, or None for plain speech")
+                if draft.baseVoiceID == StudioVoice.noBase {
+                    Text("No base voice: plain built-in speech (eSpeak NG New Zealand English with no character of its own), so only your effects shape the sound.")
+                        .font(.footnote)
+                }
                 if let r = draft.recording {
                     Text("Matched to \(r.source), \(Int(r.seconds.rounded())) seconds, pitch about \(Int(r.pitchHz.rounded())) hertz. This is a matched voice, not a clone of the person.")
                         .font(.footnote)
@@ -410,5 +424,66 @@ struct FXControl: View {
                     }
             }
         }
+    }
+}
+
+/// Shows whether the app and the VoiceOver extension share storage, and what VoiceOver last did.
+struct VoiceConnectionView: View {
+    @ObservedObject var library: StudioLibrary
+    @State private var diag: StudioDiagnostics?
+    @State private var note = ""
+
+    private func ago(_ d: Date?) -> String {
+        guard let d else { return "never" }
+        let f = RelativeDateTimeFormatter()
+        f.unitsStyle = .full
+        return f.localizedString(for: d, relativeTo: Date())
+    }
+
+    private var lines: [String] {
+        var out: [String] = []
+        let saved = library.voices.count
+        out.append(library.store.usingSharedContainer
+                   ? "Shared storage with VoiceOver: working. \(saved) saved Studio voice\(saved == 1 ? "" : "s")."
+                   : "Shared storage with VoiceOver: not available. VoiceOver cannot see Studio voices in this install.")
+        if library.store.usingSharedContainer {
+            if let d = diag, let at = d.listedAt {
+                out.append("VoiceOver last loaded the voice list \(ago(at)). It saw \(d.listedStudio) Studio voice\(d.listedStudio == 1 ? "" : "s")" +
+                           (d.listedStudioNames.isEmpty ? "." : ": " + d.listedStudioNames.joined(separator: ", ") + "."))
+                if d.listedStudio < saved {
+                    out.append("That is fewer than you have saved. Tap Refresh voices below, then check Settings, Accessibility, VoiceOver, Speech, Voice, English.")
+                }
+            } else {
+                out.append("VoiceOver hasn't loaded the voice list yet. Tap Refresh voices below, then open Settings, Accessibility, VoiceOver, Speech, Voice, English.")
+            }
+            if let d = diag, d.spokeIsStudio, let at = d.spokeAt {
+                out.append("The last Studio voice VoiceOver spoke with was \(d.spokeVoiceName ?? "unknown") \(ago(at)). " +
+                           (d.spokeFoundInStore ? "Effects were \(d.spokeEffectsOn ? "on" : "off")." : (d.spokeNote ?? "")))
+            }
+        }
+        if !note.isEmpty { out.append(note) }
+        return out
+    }
+
+    var body: some View {
+        Group {
+            ForEach(Array(lines.enumerated()), id: \.offset) { item in
+                Text(item.element).font(.footnote)
+            }
+            Button("Refresh voices in iOS Settings") {
+                Announce.refreshSystemVoices()
+                library.reload()
+                diag = library.store.diagnostics()
+                note = "Sent \(VoiceCatalog.all.count) built-in and \(library.voices.count) Studio voices to iOS."
+                Announce.say(note)
+            }
+            .accessibilityHint("Tells iOS to reload the voice list, then updates this status")
+            Button("Check again") {
+                library.reload()
+                diag = library.store.diagnostics()
+                Announce.say("Status updated.")
+            }
+        }
+        .onAppear { diag = library.store.diagnostics() }
     }
 }

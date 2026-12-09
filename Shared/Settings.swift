@@ -27,8 +27,7 @@ public final class JBVSettings {
     public let usingAppGroup: Bool
 
     private init() {
-        if let d = UserDefaults(suiteName: JBVSettings.appGroup),
-           FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: JBVSettings.appGroup) != nil {
+        if let group = AppGroup.current, let d = UserDefaults(suiteName: group.id) {
             defaults = d
             usingAppGroup = true
         } else {

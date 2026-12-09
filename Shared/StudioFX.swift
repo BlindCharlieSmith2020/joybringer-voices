@@ -164,11 +164,12 @@ extension VoiceCatalog {
     /// A saved Studio voice as a playable voice: its base voice with the Studio name, speed and effects.
     public static func resolve(_ s: StudioVoice) -> JBVVoice {
         var base = builtIn(id: s.baseVoiceID)
+        let baseText = s.baseVoiceID == StudioVoice.noBase ? "No base voice, plain speech" : "Based on \(base.name)"
         base = JBVVoice(id: s.id, name: s.name, engine: base.engine, trick: base.trick, group: .studio,
                         isFemale: base.isFemale, languages: base.languages, rate: base.rate * s.fx.speedMultiplier,
                         pitch: base.pitch, range: base.range, wordGap: base.wordGap,
                         summary: (s.kind == .recording ? "Matched to a recording. " : "") +
-                            "Based on \(builtIn(id: s.baseVoiceID).name). \(s.fx.summary).",
+                            "\(baseText). \(s.fx.summary).",
                         crushHz: base.crushHz, crushBits: base.crushBits, crushGain: base.crushGain,
                         studio: s)
         return base

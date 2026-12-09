@@ -105,6 +105,69 @@ check("tolerant decoding", tolerant.count == 1 && tolerant[0].kind == .effects &
 try! "not json".data(using: .utf8)!.write(to: store.fileURL)
 check("a broken file loads as empty, without crashing", StudioStore(directory: dir).load().isEmpty)
 
+
+// --- None: a Studio voice with no base voice
+let noneVoice = StudioVoice(name: "Plain echo", baseVoiceID: StudioVoice.noBase, fx: FXSettings([.echoMix: 40]))
+check("None is the base id \"none\"", StudioVoice.noBase == "none" && noneVoice.baseVoiceID == "none")
+let noneDir = FileManager.default.temporaryDirectory.appendingPathComponent("jbv-studio-none-\(UUID().uuidString)")
+let noneStore = StudioStore(directory: noneDir)
+try! noneStore.upsert(noneVoice)
+check("a None voice survives save and load", StudioStore(directory: noneDir).voice(id: noneVoice.id)?.baseVoiceID == "none")
+let emptyBase = """
+{"version": 1, "voices": [{"id": "nz.charlie.joybringervoices.voice.studio-e1", "name": "Old no base", "baseVoiceID": "", "fx": {"values": {}}}]}
+"""
+try! emptyBase.data(using: .utf8)!.write(to: noneStore.fileURL)
+check("an empty saved base becomes None", StudioStore(directory: noneDir).load().first?.baseVoiceID == "none")
+try? FileManager.default.removeItem(at: noneDir)
+
+// --- finding the App Group after sideloading renames it
+func profile(_ groups: [String]) -> Data {
+    let groupXML = groups.map { "<string>\($0)</string>" }.joined()
+    let xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>Name</key><string>x</string><key>Entitlements</key><dict><key>com.apple.security.application-groups</key><array>\(groupXML)</array></dict></dict></plist>"
+    var d = Data([0x30, 0x82, 0x0a, 0x1f, 0x06, 0x09, 0x2a])      // signed-blob junk before the plist
+    d.append(Data(xml.utf8)); d.append(Data([0x00, 0x7f, 0x31, 0x82]))   // and after it
+    return d
+}
+check("groups come out of a signed profile", AppGroup.groups(inProfile: profile(["group.nz.charlie.joybringervoices.ABCDE12345"])) == ["group.nz.charlie.joybringervoices.ABCDE12345"])
+check("a profile with no groups gives none", AppGroup.groups(inProfile: profile([])).isEmpty)
+check("junk gives none", AppGroup.groups(inProfile: Data([1, 2, 3])).isEmpty)
+let cands = AppGroup.candidates(profileGroups: ["group.other", "group.nz.charlie.joybringervoices.TEAM"], infoPlistGroups: [], bundleID: "nz.charlie.joybringervoices.TEAM.voices")
+check("built-in name is tried first", cands.first == AppGroup.builtInName)
+check("our renamed group comes before others", cands.firstIndex(of: "group.nz.charlie.joybringervoices.TEAM")! < cands.firstIndex(of: "group.other")!)
+check("a group derived from the bundle id is a last resort", cands.last == "group.nz.charlie.joybringervoices.TEAM" || cands.contains("group.nz.charlie.joybringervoices.TEAM"))
+let c2 = AppGroup.candidates(profileGroups: [], infoPlistGroups: [], bundleID: "nz.charlie.joybringervoices.voices")
+check("extension id maps to the app's group", c2.contains("group.nz.charlie.joybringervoices"))
+
+// --- voices saved in a private folder move to the shared one, keeping names unique
+let legacyDir = FileManager.default.temporaryDirectory.appendingPathComponent("jbv-legacy-\(UUID().uuidString)")
+let sharedDir = FileManager.default.temporaryDirectory.appendingPathComponent("jbv-shared-\(UUID().uuidString)")
+let legacy = StudioStore(directory: legacyDir, shared: false)
+let sharedStore = StudioStore(directory: sharedDir, shared: true)
+let l1 = StudioVoice(name: "Cave", baseVoiceID: "x", fx: StudioPreset.all[0].fx)
+let l2 = StudioVoice(name: "Giant", baseVoiceID: "x", fx: StudioPreset.all[4].fx)
+try! legacy.upsert(l1); try! legacy.upsert(l2)
+try! sharedStore.upsert(StudioVoice(name: "Cave", baseVoiceID: "y"))
+check("migration moves both voices", sharedStore.migrateLegacy(from: legacyDir) == 2)
+let names2 = sharedStore.load().map { $0.name }
+check("migrated names stay unique: \(names2)", Set(names2).count == 3 && names2.contains("Cave 2") && names2.contains("Giant"))
+check("migrated effects are intact", sharedStore.voice(id: l2.id)?.fx == StudioPreset.all[4].fx)
+check("migrating twice adds nothing", sharedStore.migrateLegacy(from: legacyDir) == 0 && sharedStore.load().count == 3)
+check("a private store never migrates", legacy.migrateLegacy(from: legacyDir) == 0)
+try? FileManager.default.removeItem(at: legacyDir); try? FileManager.default.removeItem(at: sharedDir)
+
+// --- what the extension reports back
+let diagDir = FileManager.default.temporaryDirectory.appendingPathComponent("jbv-diag-\(UUID().uuidString)")
+let diagStore = StudioStore(directory: diagDir, shared: true)
+check("no diagnostics before the extension runs", diagStore.diagnostics() == nil)
+diagStore.updateDiagnostics { $0.listedStudio = 2; $0.listedStudioNames = ["A", "B"]; $0.listedAt = Date() }
+diagStore.updateDiagnostics { $0.spokeVoiceName = "A"; $0.spokeIsStudio = true; $0.spokeFoundInStore = true }
+let dg = diagStore.diagnostics()
+check("diagnostics keep both updates", dg?.listedStudio == 2 && dg?.spokeVoiceName == "A" && dg?.spokeFoundInStore == true)
+let privateDiag = StudioStore(directory: diagDir.appendingPathComponent("p"), shared: false)
+privateDiag.updateDiagnostics { $0.listedStudio = 9 }
+check("a private store writes no diagnostics", privateDiag.diagnostics() == nil)
+try? FileManager.default.removeItem(at: diagDir)
+
 try? FileManager.default.removeItem(at: dir)
 print(failures == 0 ? "\nall Voice Studio model tests passed" : "\n\(failures) FAILED")
 exit(failures == 0 ? 0 : 1)

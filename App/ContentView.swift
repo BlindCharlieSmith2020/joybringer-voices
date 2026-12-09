@@ -159,11 +159,37 @@ struct VoicePickerView: View {
     @Binding var selection: String
     /// Voice Studio bases are built-in voices only.
     var includeStudio = true
+    /// Voice Studio only: offer "None" (no base voice) at the top.
+    var allowNone = false
     var onPick: (JBVVoice) -> Void
     @State private var search = ""
 
     var body: some View {
         List {
+            if allowNone && search.isEmpty {
+                Section("No base voice") {
+                    Button {
+                        selection = StudioVoice.noBase
+                        onPick(VoiceCatalog.plainBase)
+                    } label: {
+                        HStack {
+                            VStack(alignment: .leading) {
+                                Text("None")
+                                Text("No base voice. Plain built-in speech, so only your effects shape the sound.")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            if selection == StudioVoice.noBase {
+                                Image(systemName: "checkmark").accessibilityHidden(true)
+                            }
+                        }
+                    }
+                    .foregroundStyle(.primary)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(selection == StudioVoice.noBase ? [.isSelected] : [])
+                    .accessibilityHint("Double tap to use no base voice and hear a sample")
+                }
+            }
             ForEach(VoiceGroup.allCases.filter { includeStudio || $0 != .studio }, id: \.self) { group in
                 let voices = VoiceCatalog.voices(in: group).filter {
                     search.isEmpty || $0.name.localizedCaseInsensitiveContains(search)

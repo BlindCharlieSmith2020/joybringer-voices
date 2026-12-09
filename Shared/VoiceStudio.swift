@@ -204,6 +204,9 @@ public struct RecordingMatchInfo: Codable, Equatable {
 public struct StudioVoice: Codable, Equatable, Identifiable {
     public enum Kind: String, Codable { case effects, recording }
 
+    /// baseVoiceID for "None": no base voice, effects on plain built-in speech.
+    public static let noBase = "none"
+
     public var id: String
     public var name: String
     public var baseVoiceID: String
@@ -225,7 +228,8 @@ public struct StudioVoice: Codable, Equatable, Identifiable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
         name = try c.decodeIfPresent(String.self, forKey: .name) ?? "Studio voice"
-        baseVoiceID = try c.decodeIfPresent(String.self, forKey: .baseVoiceID) ?? ""
+        let base = try c.decodeIfPresent(String.self, forKey: .baseVoiceID) ?? ""
+        baseVoiceID = base.isEmpty ? StudioVoice.noBase : base
         fx = (try? c.decodeIfPresent(FXSettings.self, forKey: .fx)) ?? FXSettings()
         kind = (try? c.decodeIfPresent(Kind.self, forKey: .kind)) ?? .effects
         recording = try? c.decodeIfPresent(RecordingMatchInfo.self, forKey: .recording)
@@ -240,17 +244,45 @@ public final class StudioStore {
     public static let idPrefix = "nz.charlie.joybringervoices.voice.studio-"
     public static let appGroup = "group.nz.charlie.joybringervoices"
 
-    public static let shared: StudioStore = {
+    /// The folder used when no App Group is available (only this process can see it).
+    public static var privateDirectory: URL {
         let fm = FileManager.default
-        #if !os(Linux)
-        if let group = fm.containerURL(forSecurityApplicationGroupIdentifier: appGroup) {
-            return StudioStore(directory: group.appendingPathComponent("VoiceStudio"), shared: true)
-        }
-        #endif
-        let local = (fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first ?? fm.temporaryDirectory)
+        return (fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first ?? fm.temporaryDirectory)
             .appendingPathComponent("VoiceStudio")
-        return StudioStore(directory: local, shared: false)
+    }
+
+    /// The App Group's id, when the app and the VoiceOver extension really share storage.
+    public static let sharedGroupID: String? = AppGroup.current?.id
+
+    public static let shared: StudioStore = {
+        if let group = AppGroup.current {
+            return StudioStore(directory: group.url.appendingPathComponent("VoiceStudio"), shared: true)
+        }
+        return StudioStore(directory: privateDirectory, shared: false)
     }()
+
+    /// Voices saved by 1.4.0 in the app's private folder (used when the shared group could not be
+    /// found) are merged into the shared store, so nothing the user made is lost. Voices already
+    /// in the shared store win. Returns how many voices were moved over.
+    @discardableResult
+    public func migrateLegacy(from directory: URL = StudioStore.privateDirectory) -> Int {
+        guard usingSharedContainer else { return 0 }
+        let legacy = StudioStore(directory: directory, shared: false)
+        guard legacy.fileURL != fileURL else { return 0 }
+        let old = legacy.load()
+        guard !old.isEmpty else { return 0 }
+        var all = load()
+        let known = Set(all.map { $0.id })
+        var moved = 0
+        for v in old where !known.contains(v.id) {
+            var v = v
+            v.name = uniqueName(v.name, reserved: Set(all.map { $0.name }))
+            all.append(v)
+            moved += 1
+        }
+        if moved > 0, (try? save(all)) == nil { return 0 }
+        return moved
+    }
 
     public let fileURL: URL
     /// True when VoiceOver (the extension) can see these voices.
@@ -259,8 +291,11 @@ public final class StudioStore {
     private var cache: [StudioVoice] = []
     private var cacheDate: Date?
 
+    public let statusURL: URL
+
     public init(directory: URL, shared: Bool = true) {
         fileURL = directory.appendingPathComponent("voices.json")
+        statusURL = directory.appendingPathComponent("extension-status.json")
         usingSharedContainer = shared
     }
 
@@ -289,7 +324,7 @@ public final class StudioStore {
     public func save(_ voices: [StudioVoice]) throws {
         lock.lock(); defer { lock.unlock() }
         try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let data = try JSONEncoder.studio.encode(FileFormat(version: 1, voices: voices))
+        let data = try JSONEncoder.studio.encode(FileFormat(version: 2, voices: voices))
         try data.write(to: fileURL, options: .atomic)
         cacheDate = nil
     }
@@ -334,6 +369,39 @@ public final class StudioStore {
         var n = 2
         while taken.contains("\(base) \(n)".lowercased()) { n += 1 }
         return "\(base) \(n)"
+    }
+}
+
+/// What the VoiceOver extension last did, written by the extension and shown in the app so
+/// "Studio voices don't work" can be told apart from "VoiceOver can't see them".
+public struct StudioDiagnostics: Codable, Equatable {
+    public var listedAt: Date?
+    public var listedBuiltIn = 0
+    public var listedStudio = 0
+    public var listedStudioNames: [String] = []
+    public var spokeAt: Date?
+    public var spokeVoiceName: String?
+    public var spokeIsStudio = false
+    public var spokeFoundInStore = false
+    public var spokeBase: String?
+    public var spokeEffectsOn = false
+    public var spokeNote: String?
+    public init() {}
+}
+
+extension StudioStore {
+    public func diagnostics() -> StudioDiagnostics? {
+        guard let data = try? Data(contentsOf: statusURL) else { return nil }
+        return try? JSONDecoder.studio.decode(StudioDiagnostics.self, from: data)
+    }
+
+    /// Called by the extension. Failures are ignored: diagnostics must never get in the way of speech.
+    public func updateDiagnostics(_ change: (inout StudioDiagnostics) -> Void) {
+        guard usingSharedContainer else { return }
+        var d = diagnostics() ?? StudioDiagnostics()
+        change(&d)
+        try? FileManager.default.createDirectory(at: statusURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        if let data = try? JSONEncoder.studio.encode(d) { try? data.write(to: statusURL, options: .atomic) }
     }
 }
 

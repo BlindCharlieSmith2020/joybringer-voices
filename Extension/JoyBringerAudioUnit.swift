@@ -32,10 +32,22 @@ public final class JoyBringerAudioUnit: AVSpeechSynthesisProviderAudioUnit {
 
     // MARK: Voices
 
+    private var lastListingNote = Date.distantPast
+
     public override var speechVoices: [AVSpeechSynthesisProviderVoice] {
         get {
-            // Built-in voices, then the voices saved in Voice Studio.
-            (VoiceCatalog.all + VoiceCatalog.studioVoices).map { v in
+            // Built-in voices, exactly as before, then the voices saved in Voice Studio after them.
+            let studio = VoiceCatalog.studioVoices
+            if Date().timeIntervalSince(lastListingNote) > 2 {
+                lastListingNote = Date()
+                StudioStore.shared.updateDiagnostics { d in
+                    d.listedAt = Date()
+                    d.listedBuiltIn = VoiceCatalog.all.count
+                    d.listedStudio = studio.count
+                    d.listedStudioNames = studio.map { $0.name }
+                }
+            }
+            return (VoiceCatalog.all + studio).map { v in
                 let voice = AVSpeechSynthesisProviderVoice(name: v.name, identifier: v.id,
                                                            primaryLanguages: [v.languages[0]],
                                                            supportedLanguages: v.languages)
@@ -50,7 +62,22 @@ public final class JoyBringerAudioUnit: AVSpeechSynthesisProviderAudioUnit {
     // MARK: Synthesis
 
     public override func synthesizeSpeechRequest(_ speechRequest: AVSpeechSynthesisProviderRequest) {
-        let voice = VoiceCatalog.voice(id: speechRequest.voice.identifier)
+        let requestedID = speechRequest.voice.identifier
+        let voice = VoiceCatalog.voice(id: requestedID)
+        if StudioStore.isStudioID(requestedID) {
+            let found = StudioStore.shared.voice(id: requestedID) != nil
+            let effects = voice.studio.map { !$0.fx.isNeutralAudio } ?? false
+            let baseName = voice.studio.map { VoiceCatalog.builtIn(id: $0.baseVoiceID).name }
+            StudioStore.shared.updateDiagnostics { d in
+                d.spokeAt = Date()
+                d.spokeVoiceName = voice.name
+                d.spokeIsStudio = true
+                d.spokeFoundInStore = found
+                d.spokeBase = baseName
+                d.spokeEffectsOn = effects
+                d.spokeNote = found ? nil : "VoiceOver asked for a Studio voice this extension could not find, so a default voice spoke instead."
+            }
+        }
         let ssml = SSMLText(speechRequest.ssmlRepresentation)
 
         stateLock.lock()

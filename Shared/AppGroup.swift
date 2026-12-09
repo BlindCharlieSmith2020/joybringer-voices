@@ -1,0 +1,69 @@
+// JoyBringer Voices: finding the App Group the app and the voice extension share.
+// Sideloading tools (Sideloadly, AltStore) re-sign the app with your own Apple ID and usually
+// rename the App Group (for example by adding your team id). A fixed group name then points at
+// a group the app does not have, the app and the extension each end up with their own private
+// storage, and VoiceOver never sees anything the app saves. So we look at the groups this
+// install was really signed with, and both sides pick the same one.
+// Copyright (C) 2026 Charlie Smith and the JoyBringer Voices contributors.
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+import Foundation
+
+public enum AppGroup {
+    /// The group name used by the unsigned IPA.
+    public static let builtInName = "group.nz.charlie.joybringervoices"
+
+    /// App Group ids found in a provisioning profile file (embedded.mobileprovision).
+    /// The file is a signed blob with a plain XML property list inside it.
+    public static func groups(inProfile data: Data) -> [String] {
+        let start = Data("<?xml".utf8), end = Data("</plist>".utf8)
+        guard let s = data.range(of: start), let e = data.range(of: end, in: s.lowerBound..<data.endIndex) else { return [] }
+        let xml = data.subdata(in: s.lowerBound..<e.upperBound)
+        guard let plist = try? PropertyListSerialization.propertyList(from: xml, options: [], format: nil) as? [String: Any],
+              let ents = plist["Entitlements"] as? [String: Any],
+              let groups = ents["com.apple.security.application-groups"] as? [String] else { return [] }
+        return groups
+    }
+
+    /// Candidate group ids, best first: the built-in name, groups from this bundle's profile,
+    /// groups listed in Info.plist by sideloading tools, then names derived from the bundle id.
+    /// Sorting inside each source keeps the app and the extension in agreement.
+    public static func candidates(profileGroups: [String], infoPlistGroups: [String], bundleID: String?) -> [String] {
+        var out: [String] = [builtInName]
+        func add(_ list: [String]) {
+            for g in list where !out.contains(g) { out.append(g) }
+        }
+        let ours = { (g: String) in g.localizedCaseInsensitiveContains("joybringer") }
+        add(profileGroups.filter(ours).sorted())
+        add(infoPlistGroups.filter(ours).sorted())
+        add(profileGroups.filter { !ours($0) }.sorted())
+        if let id = bundleID {
+            // The extension's id is the app's id plus ".voices".
+            let app = id.hasSuffix(".voices") ? String(id.dropLast(".voices".count)) : id
+            add(["group." + app])
+        }
+        return out
+    }
+
+    /// The first candidate the system will give us a container for.
+    public static func resolve() -> (id: String, url: URL)? {
+        #if os(Linux)
+        return nil
+        #else
+        let fm = FileManager.default
+        let profile = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision")
+            .flatMap { try? Data(contentsOf: $0) }.map(groups(inProfile:)) ?? []
+        var plistGroups: [String] = []
+        for key in ["ALTAppGroups", "JBVAppGroups"] {
+            if let list = Bundle.main.object(forInfoDictionaryKey: key) as? [String] { plistGroups += list }
+        }
+        for id in candidates(profileGroups: profile, infoPlistGroups: plistGroups, bundleID: Bundle.main.bundleIdentifier) {
+            if let url = fm.containerURL(forSecurityApplicationGroupIdentifier: id) { return (id, url) }
+        }
+        return nil
+        #endif
+    }
+
+    /// Resolved once per process.
+    public static let current: (id: String, url: URL)? = resolve()
+}

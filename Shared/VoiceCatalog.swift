@@ -77,11 +77,21 @@ public enum VoiceCatalog {
     }
 
     /// Built-in voices only (Studio voices never use another Studio voice as a base).
+    /// "None" gives the plain voice below.
     public static func builtIn(id: String) -> JBVVoice {
-        byID[id] ?? all[0]
+        if id == StudioVoice.noBase { return plainBase }
+        return byID[id] ?? all[0]
     }
 
-    public static func isBuiltIn(_ id: String) -> Bool { byID[id] != nil }
+    /// True for built-in voices and for "None", the choices a Studio voice can be based on.
+    public static func isBuiltIn(_ id: String) -> Bool { id == StudioVoice.noBase || byID[id] != nil }
+
+    /// "None" as a base: plain eSpeak NG New Zealand English with no character of its own
+    /// (no trick, no preset pitch, range or speed), so the effects are all you hear.
+    /// It is not listed anywhere; only Studio voices use it.
+    public static let plainBase = JBVVoice(id: StudioVoice.noBase, name: "None (plain speech, effects only)",
+                                           engine: .espeak("en-NZ"), group: .studio,
+                                           summary: "No base voice: plain built-in speech with only your effects.")
 
     public static func voices(in group: VoiceGroup) -> [JBVVoice] {
         group == .studio ? studioVoices : all.filter { $0.group == group }
