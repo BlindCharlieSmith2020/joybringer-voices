@@ -80,6 +80,22 @@ static int oa_append_coreml(OrtSessionOptions *options, const char *cache_dir,
     out->coreml_requested = 1;
     out->profile_requested = 1;
     out->cache_requested = 1;
+    if (oa_api->SessionOptionsAppendExecutionProvider) {
+        const char *keys[] = {"MLComputeUnits", "ModelFormat", "ProfileComputePlan", "ModelCacheDirectory"};
+        const char *vals[] = {"CPUAndNeuralEngine", "MLProgram", "1", cache_dir};
+        OrtStatus *s = oa_api->SessionOptionsAppendExecutionProvider(
+            options, "CoreML", keys, vals, 4);
+        if (!s) {
+            out->coreml_registered = 1;
+            out->profile_configured = 1;
+            out->cache_configured = 1;
+            snprintf(out->cache_directory, sizeof(out->cache_directory), "%s", cache_dir);
+            snprintf(out->diagnostic, sizeof(out->diagnostic),
+                     "Core ML compute-plan profiling and the pinned compiled-model cache were accepted.");
+            return 1;
+        }
+        oa_check(s);
+    }
     if (oa_api->GetEpDevices && oa_api->EpDevice_EpName &&
         oa_api->SessionOptionsAppendExecutionProvider_V2) {
         const OrtEpDevice *const *devices = NULL;
