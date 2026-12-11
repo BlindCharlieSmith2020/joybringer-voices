@@ -4,7 +4,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 set -euo pipefail
 cd "$(dirname "$0")/.."
-REV=34d010c192c97f763207f488f6057fd07fee42ad
+# Q-P1NG repository commit containing the unchanged export files.
+REV=9383bf8b636a05319f94a4bb181777f32f6f8dfd
 BASE="https://huggingface.co/Q-P1NG/openvoice-v2-onnx/resolve/$REV"
 OUT=ExtraResources/openvoice
 mkdir -p "$OUT"
