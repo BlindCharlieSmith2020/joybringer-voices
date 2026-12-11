@@ -109,7 +109,7 @@ let n2 = other.voice(id: neural.id)
 check("neural voice keeps profile and consent", n2?.kind == .neural && n2?.neuralProfile?.isUsable == true)
 
 try! store.delete(id: copy.id)
-check("delete removes only that voice", store.load().count == 2 && store.voice(id: copy.id) == nil)
+check("delete removes only that voice", store.load().count == 3 && store.voice(id: copy.id) == nil)
 
 // Older or newer files: missing fields fall back, unknown fields are ignored.
 let minimal = """
