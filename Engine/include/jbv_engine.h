@@ -91,6 +91,12 @@ typedef struct {
     double converter_warm_max_ms;
     int coreml_requested;
     int coreml_registered;
+    int profile_requested;
+    int profile_configured;
+    int cache_requested;
+    int cache_configured;
+    char cache_directory[512];
+    char diagnostic[512];
 } jbv_openvoice_audit_result;
 int jbv_openvoice_audit_run(const char *encoder_path, const char *converter_path,
                             int frames, int prefer_coreml, jbv_openvoice_audit_result *out);

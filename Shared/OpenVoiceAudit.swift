@@ -61,9 +61,13 @@ public enum OpenVoiceAudit {
         guard status == 0, result.success != 0 else {
             return "The local Q8 timing test could not run (status \(status)). Kiwi remains unchanged."
         }
-        let provider = result.coreml_registered != 0 ? "Core ML/ANE provider registered (partitioning still needs profiling)" : "Core ML provider unavailable or rejected; CPU fallback used"
-        return String(format: "Q8 Core ML test: %@; encoder load %.0f ms; converter load %.0f ms; cold converter %.0f ms; warm converter (%d runs) avg %.0f ms, min %.0f ms, max %.0f ms; output %d samples.",
+        let provider = result.coreml_registered != 0 ? "Core ML provider registered" : "Core ML provider unavailable or rejected; CPU fallback used"
+        let profile = result.profile_configured != 0 ? "compute-plan profiling requested" : "compute-plan profiling not accepted"
+        let cache = result.cache_configured != 0 ? "compiled-model cache configured" : "compiled-model cache not accepted"
+        return String(format: "Q8 Core ML test: %@; %@; %@; encoder load %.0f ms; converter load %.0f ms; cold converter %.0f ms; warm converter (%d runs) avg %.0f ms, min %.0f ms, max %.0f ms; output %d samples. Diagnostic logs are required to identify CPU/GPU/ANE node dispatch; provider registration alone does not prove that every node used ANE.",
                       provider,
+                      profile,
+                      cache,
                       result.encoder_load_ms, result.converter_load_ms,
                       result.converter_run_ms, result.warm_count,
                       result.converter_warm_avg_ms, result.converter_warm_min_ms,

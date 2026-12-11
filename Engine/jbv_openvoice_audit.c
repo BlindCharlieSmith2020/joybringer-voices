@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <sys/stat.h>
 
 #ifndef JBV_HAVE_ORT
 int jbv_openvoice_audit_run(const char *encoder_path, const char *converter_path,
@@ -44,10 +45,80 @@ static int oa_env_ready(void)
     return oa_check(oa_api->CreateEnv(ORT_LOGGING_LEVEL_ERROR, "jbv-openvoice-audit", &oa_env));
 }
 
+static void oa_mkdirs(const char *path)
+{
+    char buf[512];
+    size_t n;
+    if (!path) return;
+    n = strlen(path);
+    if (n == 0 || n >= sizeof(buf)) return;
+    memcpy(buf, path, n + 1);
+    for (char *p = buf + 1; *p; p++) {
+        if (*p == '/') { *p = 0; mkdir(buf, 0700); *p = '/'; }
+    }
+    mkdir(buf, 0700);
+}
+
+static void oa_cache_path(char *out, size_t out_size, const char *model_kind)
+{
+    const char *home = getenv("HOME");
+    if (!home || !*home) home = "/tmp";
+    snprintf(out, out_size, "%s/Library/Caches/JoyBringer/OpenVoice/9383bf8b636a05319f94a4bb181777f32f6f8dfd/%s",
+             home, model_kind);
+    oa_mkdirs(out);
+}
+
 /* Present in ONNX Runtime builds that include the Core ML execution provider.
  * Weak import keeps older/non-CoreML frameworks safely on CPU. */
 extern OrtStatus *OrtSessionOptionsAppendExecutionProvider_CoreML(
     OrtSessionOptions *options, uint32_t coreml_flags) __attribute__((weak_import));
+
+static int oa_append_coreml(OrtSessionOptions *options, const char *cache_dir,
+                            jbv_openvoice_audit_result *out)
+{
+    if (!options || !out) return 0;
+    out->coreml_requested = 1;
+    out->profile_requested = 1;
+    out->cache_requested = 1;
+    if (oa_api->GetEpDevices && oa_api->EpDevice_EpName &&
+        oa_api->SessionOptionsAppendExecutionProvider_V2) {
+        const OrtEpDevice *const *devices = NULL;
+        size_t count = 0;
+        if (!oa_check(oa_api->GetEpDevices(oa_env, &devices, &count)) && devices) {
+            for (size_t i = 0; i < count; i++) {
+                const char *name = oa_api->EpDevice_EpName(devices[i]);
+                if (!name || (strcmp(name, "CoreML") != 0 &&
+                              strcmp(name, "CoreMLExecutionProvider") != 0)) continue;
+                const char *keys[] = {"ProfileComputePlan", "ModelCacheDirectory"};
+                const char *vals[] = {"1", cache_dir};
+                OrtStatus *s = oa_api->SessionOptionsAppendExecutionProvider_V2(
+                    options, oa_env, &devices[i], 1, keys, vals, 2);
+                if (!s) {
+                    out->coreml_registered = 1;
+                    out->profile_configured = 1;
+                    out->cache_configured = 1;
+                    snprintf(out->cache_directory, sizeof(out->cache_directory), "%s", cache_dir);
+                    snprintf(out->diagnostic, sizeof(out->diagnostic),
+                             "Compute-plan profiling requested; inspect the Core ML diagnostic log for per-node hardware dispatch.");
+                    return 1;
+                }
+                oa_check(s);
+            }
+        }
+    }
+    if (OrtSessionOptionsAppendExecutionProvider_CoreML) {
+        const uint32_t flags = 0x004u | 0x010u;
+        OrtStatus *s = OrtSessionOptionsAppendExecutionProvider_CoreML(options, flags);
+        if (!s) {
+            out->coreml_registered = 1;
+            snprintf(out->diagnostic, sizeof(out->diagnostic),
+                     "Core ML provider registered through the legacy API; compute-plan and cache options were unavailable.");
+            return 1;
+        }
+        oa_check(s);
+    }
+    return 0;
+}
 
 int jbv_openvoice_audit_run(const char *encoder_path, const char *converter_path,
                             int frames, int prefer_coreml, jbv_openvoice_audit_result *out)
@@ -57,39 +128,39 @@ int jbv_openvoice_audit_run(const char *encoder_path, const char *converter_path
     out->frames = frames;
     if (oa_env_ready() != 0) return -2;
 
-    OrtSessionOptions *opts = NULL;
+    OrtSessionOptions *encoder_opts = NULL, *converter_opts = NULL;
     OrtSession *encoder = NULL, *converter = NULL;
     OrtMemoryInfo *memory = NULL;
     OrtValue *enc_in = NULL, *enc_out = NULL;
     OrtValue *conv_in[4] = {0}, *conv_out = NULL;
     int status = -1;
 
-    if (oa_check(oa_api->CreateSessionOptions(&opts))) goto done;
-    oa_api->SetIntraOpNumThreads(opts, 2);
-    oa_api->SetInterOpNumThreads(opts, 1);
-    oa_api->SetSessionGraphOptimizationLevel(opts, ORT_ENABLE_BASIC);
-    oa_api->DisableCpuMemArena(opts);
-    oa_api->DisableMemPattern(opts);
+    char encoder_cache[512], converter_cache[512];
+    oa_cache_path(encoder_cache, sizeof(encoder_cache), "encoder");
+    oa_cache_path(converter_cache, sizeof(converter_cache), "converter");
+    if (oa_check(oa_api->CreateSessionOptions(&encoder_opts))) goto done;
+    if (oa_check(oa_api->CreateSessionOptions(&converter_opts))) goto done;
+    oa_api->SetIntraOpNumThreads(encoder_opts, 2);
+    oa_api->SetInterOpNumThreads(encoder_opts, 1);
+    oa_api->SetSessionGraphOptimizationLevel(encoder_opts, ORT_ENABLE_BASIC);
+    oa_api->DisableCpuMemArena(encoder_opts);
+    oa_api->DisableMemPattern(encoder_opts);
+    oa_api->SetIntraOpNumThreads(converter_opts, 2);
+    oa_api->SetInterOpNumThreads(converter_opts, 1);
+    oa_api->SetSessionGraphOptimizationLevel(converter_opts, ORT_ENABLE_BASIC);
+    oa_api->DisableCpuMemArena(converter_opts);
+    oa_api->DisableMemPattern(converter_opts);
     if (prefer_coreml) {
-        out->coreml_requested = 1;
-        if (OrtSessionOptionsAppendExecutionProvider_CoreML) {
-            /* ANE-capable devices only; MLProgram is supported on iOS 15+. */
-            const uint32_t flags = 0x004u | 0x010u;
-            OrtStatus *coreml_status = OrtSessionOptionsAppendExecutionProvider_CoreML(opts, flags);
-            if (coreml_status) {
-                oa_check(coreml_status); /* Continue with CPU fallback. */
-            } else {
-                out->coreml_registered = 1;
-            }
-        }
+        oa_append_coreml(encoder_opts, encoder_cache, out);
+        oa_append_coreml(converter_opts, converter_cache, out);
     }
     if (oa_check(oa_api->CreateCpuMemoryInfo(OrtArenaAllocator, OrtMemTypeDefault, &memory))) goto done;
 
     double t = oa_now_ms();
-    if (oa_check(oa_api->CreateSession(oa_env, encoder_path, opts, &encoder))) goto done;
+    if (oa_check(oa_api->CreateSession(oa_env, encoder_path, encoder_opts, &encoder))) goto done;
     out->encoder_load_ms = oa_now_ms() - t;
     t = oa_now_ms();
-    if (oa_check(oa_api->CreateSession(oa_env, converter_path, opts, &converter))) goto done;
+    if (oa_check(oa_api->CreateSession(oa_env, converter_path, converter_opts, &converter))) goto done;
     out->converter_load_ms = oa_now_ms() - t;
 
     size_t spec_count = (size_t)frames * 513;
@@ -184,7 +255,8 @@ done:
     if (converter) oa_api->ReleaseSession(converter);
     if (encoder) oa_api->ReleaseSession(encoder);
     if (memory) oa_api->ReleaseMemoryInfo(memory);
-    if (opts) oa_api->ReleaseSessionOptions(opts);
+    if (converter_opts) oa_api->ReleaseSessionOptions(converter_opts);
+    if (encoder_opts) oa_api->ReleaseSessionOptions(encoder_opts);
     return status;
 }
 #endif
