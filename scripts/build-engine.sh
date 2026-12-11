@@ -177,6 +177,13 @@ PYEOF
 fi
 compile "$CC" "-I$ROOT/Engine/include $RHV_FLAGS -Wall" "$ROOT/Engine/jbv_rhvoice.c"
 
+# Native SAM core and JoyBringer adapter. The core is built without the
+# desktop executable or SDL/audio dependencies.
+for s in Engine/sam/reciter.c Engine/sam/sam.c Engine/sam/render.c Engine/sam/debug.c; do
+  compile "$CC" "-I$ROOT/Engine/include -I$ROOT/Engine/sam -Wall -fcommon" "$ROOT/$s"
+done
+compile "$CC" "-I$ROOT/Engine/include -I$ROOT/Engine/sam -Wall" "$ROOT/Engine/jbv_sam.c"
+
 rm -f "$OUT/libjbvengine.a"
 $AR rcs "$OUT/libjbvengine.a" "${objs[@]}"
 $RANLIB "$OUT/libjbvengine.a" 2>/dev/null || true

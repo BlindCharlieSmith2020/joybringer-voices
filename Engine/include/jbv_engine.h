@@ -36,6 +36,12 @@ int jbv_espeak_synth(const char *voice, const char *utf8_text,
 int jbv_flite_synth(const char *voice, const char *utf8_text,
                     float rate_mult, float pitch_mult, jbv_audio *out);
 
+/* Native SAM (Software Automatic Mouth) renderer. Parameters are SAM's
+ * 0..255 pitch/speed/mouth/throat controls; inflection is reserved for the
+ * JoyBringer-facing API and currently maps to SAM's classic renderer. */
+int jbv_sam_synth(const char *utf8_text, int pitch, int speed, int mouth, int throat,
+                  int singmode, int inflection, jbv_audio *out);
+
 void jbv_audio_free(jbv_audio *a);
 
 /* IPA phonemes for Kokoro, made with eSpeak NG. voice is e.g. "en-US" or

@@ -18,6 +18,8 @@ public enum VoiceEngine: Equatable {
     /// Consent-gated tone-colour conversion. The associated Piper voice is the safe fallback
     /// until a licensed converter model is bundled and validated on the target device.
     case neural(NeuralVoiceProfile, Int, String)
+    /// Native Software Automatic Mouth preset.
+    case sam(String)
 }
 
 public enum VoiceTrick: Equatable {
@@ -32,6 +34,7 @@ public enum VoiceGroup: String, CaseIterable {
     case featured = "JoyBringer voices"
     case kiwi = "Kiwi human-sounding voices"
     case retro = "BoopBot retro robot voices"
+    case sam = "SAM voices"
     case neural = "Kokoro neural voices"
     case rhvoice = "RHVoice voices"
     case flite = "Flite voices"
@@ -151,6 +154,7 @@ public enum VoiceCatalog {
                      crushHz: 6000, crushBits: 5, crushGain: 120),
         ]
 
+        list += samVoices()
         list += kokoroVoices()
         list += rhvoiceVoices()
 
@@ -188,6 +192,21 @@ public enum VoiceCatalog {
         list += studioPresetVoices(from: list)
         list += feelingVoices(from: list)
         return list
+    }
+
+    private static func samVoices() -> [JBVVoice] {
+        let presets: [(String, String, String)] = [
+            ("sam", "SAM Classic", "The classic Software Automatic Mouth preset."),
+            ("elf", "SAM Elf", "A brighter, lighter SAM preset."),
+            ("little_robot", "SAM Little Robot", "A slower, heavier robotic SAM preset."),
+            ("stuffy_guy", "SAM Stuffy Guy", "A compact, nasal SAM preset."),
+            ("little_old_lady", "SAM Little Old Lady", "A higher, older-character SAM preset."),
+            ("extra_terrestrial", "SAM Extra-Terrestrial", "An unusual alien-like SAM preset."),
+        ]
+        return presets.map { tag, name, summary in
+            JBVVoice(id: prefix + "sam-" + tag, name: name, engine: .sam(tag), group: .sam,
+                     languages: englishUS, summary: summary + " Native 22050 Hz SAM renderer; not a VoiceOver replacement.")
+        }
     }
 
     /// Prefix for the ready-made Studio preset voices. Unlike saved Studio voices ("studio-<uuid>"),

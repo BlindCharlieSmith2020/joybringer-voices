@@ -125,6 +125,13 @@ public final class SpeechRenderer {
                 audio = jbv_audio(samples: nil, count: 0, sample_rate: 0)
                 status = synthEspeak("en-NZ", text, voice: voice, speed: speed, pitch: pitch, audio: &audio)
             }
+        case .sam(let preset):
+            status = synthSAM(preset, text, speed: speed, pitch: pitch, audio: &audio)
+            if status != 0 {
+                jbv_audio_free(&audio)
+                audio = jbv_audio(samples: nil, count: 0, sample_rate: 0)
+                status = synthEspeak("en-US", text, voice: voice, speed: speed, pitch: pitch, audio: &audio)
+            }
         case .rhvoice(let name):
             status = synthRHVoice(name, respelled, speed: speed, pitch: pitch, audio: &audio)
             if status != 0 {
@@ -159,6 +166,24 @@ public final class SpeechRenderer {
     }
 
     private var kokoroReady = false
+
+    private func synthSAM(_ preset: String, _ text: String, speed: Double, pitch: Double,
+                          audio: inout jbv_audio) -> Int32 {
+        let values: (Int32, Int32, Int32, Int32)
+        switch preset {
+        case "elf": values = (64, 72, 110, 160)
+        case "little_robot": values = (60, 92, 190, 190)
+        case "stuffy_guy": values = (72, 82, 110, 105)
+        case "little_old_lady": values = (32, 72, 145, 145)
+        case "extra_terrestrial": values = (64, 100, 150, 200)
+        default: values = (64, 72, 128, 128)
+        }
+        let samSpeed = Int32(max(1, min(255, Double(values.1) / max(0.25, speed))))
+        let samPitch = Int32(max(0, min(255, Double(values.0) / max(0.5, pitch))))
+        return text.withCString { t in
+            jbv_sam_synth(t, samPitch, samSpeed, values.2, values.3, 0, 50, &audio)
+        }
+    }
 
     private func synthKokoro(_ file: String, _ phonemeVoice: String, _ text: String, speed: Double,
                              audio: inout jbv_audio) -> Int32 {
