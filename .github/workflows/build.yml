@@ -136,16 +136,16 @@ jobs:
           fi
           # Confirm the default build did not ship the Kokoro model or ONNX Runtime.
           if [ "${JB_ENABLE_KOKORO}" != 1 ]; then
-            unzip -l JoyBringerVoices-1.4.3-unsigned.ipa | grep -q "piper/en_GB-vctk-medium-fp16.onnx"
-            if unzip -l JoyBringerVoices-1.4.3-unsigned.ipa | grep -E "kokoro/model_quantized.onnx"; then
+            unzip -l JoyBringerVoices-1.5.0-unsigned.ipa | grep -q "piper/en_GB-vctk-medium-fp16.onnx"
+            if unzip -l JoyBringerVoices-1.5.0-unsigned.ipa | grep -E "kokoro/model_quantized.onnx"; then
               echo "Default IPA unexpectedly contains the Kokoro model" >&2
               exit 1
             fi
           fi
           if [ "${JB_ENABLE_OPENVOICE_AUDIT}" = 1 ]; then
-            unzip -l JoyBringerVoices-1.4.3-unsigned.ipa | grep -q "openvoice/tone_converter_q8.onnx"
-            unzip -l JoyBringerVoices-1.4.3-unsigned.ipa | grep -q "openvoice/tone_ref_encoder_q8.onnx"
-            unzip -l JoyBringerVoices-1.4.3-unsigned.ipa | grep -q "openvoice/AUDIT-MANIFEST.json"
+            unzip -l JoyBringerVoices-1.5.0-unsigned.ipa | grep -q "openvoice/tone_converter_q8.onnx"
+            unzip -l JoyBringerVoices-1.5.0-unsigned.ipa | grep -q "openvoice/tone_ref_encoder_q8.onnx"
+            unzip -l JoyBringerVoices-1.5.0-unsigned.ipa | grep -q "openvoice/AUDIT-MANIFEST.json"
           fi
 
       - uses: actions/upload-artifact@v4
