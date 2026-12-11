@@ -136,6 +136,14 @@ else
 fi
 
 
+# OpenVoice Q8 audit runner: ONNX-backed when headers are supplied, otherwise a safe stub.
+if [ -n "${ORT_INCLUDE:-}" ]; then
+  compile "$CC" "-I$ROOT/Engine/include -I$ROOT/Engine -I$ORT_INCLUDE -DJBV_HAVE_ORT -Wall" "$ROOT/Engine/jbv_openvoice_audit.c"
+else
+  compile "$CC" "-I$ROOT/Engine/include -I$ROOT/Engine -Wall" "$ROOT/Engine/jbv_openvoice_audit.c"
+fi
+
+
 # RHVoice core (LGPL-2.1+, GPL-3+ with MAGE; built without MAGE and without boost).
 R=$ROOT/third_party/RHVoice
 RHV_FLAGS=""

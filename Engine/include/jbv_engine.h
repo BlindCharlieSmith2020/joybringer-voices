@@ -76,6 +76,19 @@ int jbv_piper_ids(const char *ipa, long long *ids, int max);
 int jbv_piper_synth(const char *ipa, int speaker, float length_scale, float noise_scale,
                     float noise_w, jbv_audio *out);
 
+/* Opt-in app-only OpenVoice Q8 timing test. It never routes audio to VoiceOver. */
+typedef struct {
+    int success;
+    int frames;
+    int output_samples;
+    double encoder_load_ms;
+    double converter_load_ms;
+    double encoder_run_ms;
+    double converter_run_ms;
+} jbv_openvoice_audit_result;
+int jbv_openvoice_audit_run(const char *encoder_path, const char *converter_path,
+                            int frames, jbv_openvoice_audit_result *out);
+
 /* RHVoice (LGPL-2.1+/GPL-3+). data_dir holds RHVoice's "voices" and
  * "languages" folders. rate and pitch are multipliers (1.0 = normal).
  * Negative return means "not available". */

@@ -16,6 +16,7 @@ struct ContentView: View {
     @State private var refreshMessage = ""
     @State private var maori = JBVSettings.shared.maoriPronunciation
     @State private var spellEveryLetter = JBVSettings.shared.spellEveryLetter
+    @State private var openVoiceTiming = ""
     static let maoriTestPhrase = "Kia ora, welcome to Whangārei, Aotearoa. The whānau are in Taupō, Kaitaia and Tauranga."
 
     private var voice: JBVVoice { VoiceCatalog.voice(id: voiceID) }
@@ -103,11 +104,24 @@ struct ContentView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .accessibilityLabel("OpenVoice model audit status")
+                    Button("Run local Q8 load and latency test") {
+                        openVoiceTiming = "Running locally…"
+                        Task.detached {
+                            let result = OpenVoiceAudit.runTimingTest()
+                            await MainActor.run { openVoiceTiming = result }
+                        }
+                    }
+                    .disabled(!OpenVoiceAudit.isBundled || openVoiceTiming == "Running locally…")
+                    if !openVoiceTiming.isEmpty {
+                        Text(openVoiceTiming)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
                 } header: {
                     Text("Neural voice model audit")
                         .accessibilityAddTraits(.isHeader)
                 } footer: {
-                    Text("This prototype checks the pinned, licensed model files and graph metadata. It does not yet perform neural voice conversion; Kiwi remains the safe fallback.")
+                    Text("This local app-only test measures model loading and a deterministic short inference pass. It does not route audio to VoiceOver, upload data, or enable neural conversion; Kiwi remains the safe fallback.")
                 }
 
                 Section {

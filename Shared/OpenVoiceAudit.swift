@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 import Foundation
+import JBVEngine
 
 /// Read-only status for the opt-in OpenVoice model-audit build.
 /// This deliberately does not perform conversion: the first prototype audits
@@ -24,14 +25,14 @@ public enum OpenVoiceAudit {
     }
 
     public static var manifest: [String: Any]? {
-        guard let url = bundle.url(forResource: "AUDIT-MANIFEST", withExtension: "json"),
+        guard let url = bundle.url(forResource: "AUDIT-MANIFEST", withExtension: "json", subdirectory: "openvoice"),
               let data = try? Data(contentsOf: url) else { return nil }
         return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
     }
 
     public static var isBundled: Bool {
-        bundle.url(forResource: converterName, withExtension: nil) != nil &&
-        bundle.url(forResource: encoderName, withExtension: nil) != nil &&
+        bundle.url(forResource: converterName, withExtension: nil, subdirectory: "openvoice") != nil &&
+        bundle.url(forResource: encoderName, withExtension: nil, subdirectory: "openvoice") != nil &&
         manifest != nil
     }
 
@@ -42,5 +43,27 @@ public enum OpenVoiceAudit {
         let revision = manifest?["revision"] as? String ?? "unknown revision"
         let status = manifest?["runtime_status"] as? String ?? "audit-only"
         return "OpenVoice Q8 audit assets bundled. Revision: \(revision). Status: \(status). No neural conversion is enabled yet."
+    }
+
+    /// Runs a deterministic local timing pass. This is intentionally separate
+    /// from SpeechRenderer and is never called by the VoiceOver extension path.
+    public static func runTimingTest(frames: Int = 64) -> String {
+        guard let encoder = bundle.url(forResource: encoderName, withExtension: nil, subdirectory: "openvoice"),
+              let converter = bundle.url(forResource: converterName, withExtension: nil, subdirectory: "openvoice") else {
+            return "OpenVoice audit assets are not bundled in this build."
+        }
+        var result = jbv_openvoice_audit_result()
+        let status = encoder.path.withCString { encoderPath in
+            converter.path.withCString { converterPath in
+                jbv_openvoice_audit_run(encoderPath, converterPath, Int32(frames), &result)
+            }
+        }
+        guard status == 0, result.success != 0 else {
+            return "The local Q8 timing test could not run (status \(status)). Kiwi remains unchanged."
+        }
+        return String(format: "Q8 local test: encoder load %.0f ms; converter load %.0f ms; encoder run %.0f ms; converter run %.0f ms; output %d samples.",
+                      result.encoder_load_ms, result.converter_load_ms,
+                      result.encoder_run_ms, result.converter_run_ms,
+                      result.output_samples)
     }
 }
