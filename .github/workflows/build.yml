@@ -5,10 +5,18 @@ on:
     branches: [main]
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      openvoice_audit:
+        description: "Bundle and audit the pinned Q-P1NG OpenVoice Q8 assets"
+        required: false
+        default: "0"
+        type: choice
+        options: ["0", "1"]
 
 # Set to "1" to bundle Kokoro-82M and ONNX Runtime (adds ~90 MB). Default is off.
 env:
   JB_ENABLE_KOKORO: "0"
+  JB_ENABLE_OPENVOICE_AUDIT: ${{ inputs.openvoice_audit || '0' }}
 
 jobs:
   build:
@@ -37,6 +45,10 @@ jobs:
 
       - name: Fetch Kiwi voice (Piper en_GB-vctk-medium, CC BY 4.0) and make fp16
         run: scripts/fetch-piper.sh
+
+      - name: Fetch and audit pinned OpenVoice Q8 assets
+        if: env.JB_ENABLE_OPENVOICE_AUDIT == '1'
+        run: scripts/fetch-openvoice-audit.sh
 
       - name: Fetch ONNX Runtime for iOS (MIT)
         run: |
@@ -79,6 +91,7 @@ jobs:
       - name: Generate Xcode project
         run: |
           brew install xcodegen
+          mkdir -p ExtraResources/openvoice
           if [ "${JB_ENABLE_KOKORO}" = 1 ]; then
             scripts/apply-kokoro-project.sh
           fi
@@ -124,6 +137,11 @@ jobs:
               echo "Default IPA unexpectedly contains the Kokoro model" >&2
               exit 1
             fi
+          fi
+          if [ "${JB_ENABLE_OPENVOICE_AUDIT}" = 1 ]; then
+            unzip -l JoyBringerVoices-1.4.3-unsigned.ipa | grep -q "openvoice/tone_converter_q8.onnx"
+            unzip -l JoyBringerVoices-1.4.3-unsigned.ipa | grep -q "openvoice/tone_ref_encoder_q8.onnx"
+            unzip -l JoyBringerVoices-1.4.3-unsigned.ipa | grep -q "openvoice/AUDIT-MANIFEST.json"
           fi
 
       - uses: actions/upload-artifact@v4

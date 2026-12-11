@@ -99,6 +99,18 @@ struct ContentView: View {
                 }
 
                 Section {
+                    Text(OpenVoiceAudit.summary)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .accessibilityLabel("OpenVoice model audit status")
+                } header: {
+                    Text("Neural voice model audit")
+                        .accessibilityAddTraits(.isHeader)
+                } footer: {
+                    Text("This prototype checks the pinned, licensed model files and graph metadata. It does not yet perform neural voice conversion; Kiwi remains the safe fallback.")
+                }
+
+                Section {
                     Toggle("Spoonerbot swaps sounds", isOn: $spoonerbot)
                         .accessibilityHint("When on, the Spoonerbot voice swaps the first sounds of word pairs, so Settings heading becomes Hettings seading")
                         .onChange(of: spoonerbot) { JBVSettings.shared.spoonerbotEnabled = $0 }

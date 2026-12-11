@@ -36,6 +36,9 @@ targets:
       - path: ExtraResources/rhvoice
         type: folder
         buildPhase: resources
+      - path: ExtraResources/openvoice
+        type: folder
+        buildPhase: resources
       - path: NOTICE.txt
         buildPhase: resources
     settings:
