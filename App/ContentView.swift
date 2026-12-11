@@ -92,7 +92,8 @@ struct ContentView: View {
                         .accessibilityHint("Speaks every letter in every word by name, including letters that are normally silent")
                         .onChange(of: spellEveryLetter) { JBVSettings.shared.spellEveryLetter = $0 }
                 } header: {
-                    Text("Pronunciation")
+                    Text("Pronunciation settings")
+                        .accessibilityAddTraits(.isHeader)
                 } footer: {
                     Text("When enabled, each letter is spoken separately, so knight becomes kay en eye gee aitch tee. eSpeak NG and Kiwi voices use eSpeak NG's Māori rules for Māori words. Flite and RHVoice voices use English-friendly respellings.")
                 }
@@ -113,7 +114,7 @@ struct ContentView: View {
                 } footer: {
                     Text(JBVSettings.shared.usingAppGroup
                          ? "These settings are shared with VoiceOver."
-                         : "Shared settings are not available in this install, so VoiceOver uses the defaults: Spoonerbot on, Backwards Sound by phrase.")
+                         : "VoiceOver sharing is unavailable in this install. The app preview uses your choices, but VoiceOver uses its defaults. Reinstall with an App Group-capable sideloading method such as AltStore or SideStore.")
                 }
 
                 Section {
