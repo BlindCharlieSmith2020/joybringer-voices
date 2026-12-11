@@ -178,7 +178,11 @@ public final class SpeechRenderer {
         case "extra_terrestrial": values = (64, 100, 150, 200)
         default: values = (64, 72, 128, 128)
         }
-        let samSpeed = Int32(max(1, min(255, Double(values.1) / max(0.25, speed))))
+        // SAM's original speed=72 is a C64-era timing value and sounds much
+        // slower than JoyBringer's modern 1.0x rate. Use approximately 2/3 of
+        // the historical frame-repeat count at 1.0x, then invert it because
+        // larger SAM speed values are slower. This keeps 0.5x..2.5x useful.
+        let samSpeed = Int32(max(1, min(255, (Double(values.1) * 0.67) / max(0.25, speed))))
         let samPitch = Int32(max(0, min(255, Double(values.0) / max(0.5, pitch))))
         return text.withCString { t in
             jbv_sam_synth(t, samPitch, samSpeed, values.2, values.3, 0, 50, &audio)
