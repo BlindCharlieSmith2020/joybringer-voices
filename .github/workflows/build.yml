@@ -121,10 +121,10 @@ jobs:
           fi
           mkdir -p ipa/Payload
           cp -R "$APP" ipa/Payload/
-          (cd ipa && zip -qry ../JoyBringerVoices-1.4.3-unsigned.ipa Payload)
-          shasum -a 256 JoyBringerVoices-1.4.3-unsigned.ipa | tee JoyBringerVoices-1.4.3-unsigned.ipa.sha256
-          du -h JoyBringerVoices-1.4.3-unsigned.ipa
-          SIZE=$(stat -f%z JoyBringerVoices-1.4.3-unsigned.ipa)
+          (cd ipa && zip -qry ../JoyBringerVoices-1.5.0-unsigned.ipa Payload)
+          shasum -a 256 JoyBringerVoices-1.5.0-unsigned.ipa | tee JoyBringerVoices-1.5.0-unsigned.ipa.sha256
+          du -h JoyBringerVoices-1.5.0-unsigned.ipa
+          SIZE=$(stat -f%z JoyBringerVoices-1.5.0-unsigned.ipa)
           echo "IPA size in bytes: $SIZE"
           if [ "${JB_ENABLE_KOKORO}" != 1 ] && [ "${JB_ENABLE_OPENVOICE_AUDIT}" != 1 ] && [ "$SIZE" -ge 104857600 ]; then
             echo "Default (no-Kokoro) IPA must stay under 100 MB; got $SIZE bytes" >&2
@@ -152,8 +152,8 @@ jobs:
         with:
           name: JoyBringerVoices-ipa
           path: |
-            JoyBringerVoices-1.4.3-unsigned.ipa
-            JoyBringerVoices-1.4.3-unsigned.ipa.sha256
+            JoyBringerVoices-1.5.0-unsigned.ipa
+            JoyBringerVoices-1.5.0-unsigned.ipa.sha256
 
       - uses: actions/upload-artifact@v4
         if: always()
