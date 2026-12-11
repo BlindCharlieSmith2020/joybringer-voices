@@ -126,8 +126,12 @@ jobs:
           du -h JoyBringerVoices-1.4.3-unsigned.ipa
           SIZE=$(stat -f%z JoyBringerVoices-1.4.3-unsigned.ipa)
           echo "IPA size in bytes: $SIZE"
-          if [ "${JB_ENABLE_KOKORO}" != 1 ] && [ "$SIZE" -ge 104857600 ]; then
+          if [ "${JB_ENABLE_KOKORO}" != 1 ] && [ "${JB_ENABLE_OPENVOICE_AUDIT}" != 1 ] && [ "$SIZE" -ge 104857600 ]; then
             echo "Default (no-Kokoro) IPA must stay under 100 MB; got $SIZE bytes" >&2
+            exit 1
+          fi
+          if [ "${JB_ENABLE_OPENVOICE_AUDIT}" = 1 ] && [ "$SIZE" -ge 167772160 ]; then
+            echo "OpenVoice audit IPA must stay under 160 MB; got $SIZE bytes" >&2
             exit 1
           fi
           # Confirm the default build did not ship the Kokoro model or ONNX Runtime.
