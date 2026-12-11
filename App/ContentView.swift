@@ -121,7 +121,7 @@ struct ContentView: View {
                     Text("Neural voice model audit")
                         .accessibilityAddTraits(.isHeader)
                 } footer: {
-                    Text("This local app-only test measures model loading and a deterministic short inference pass. It does not route audio to VoiceOver, upload data, or enable neural conversion; Kiwi remains the safe fallback.")
+                    Text("This local app-only test requests Core ML on ANE-capable devices and measures a deterministic short inference pass. Registration does not prove that every node used the Neural Engine. It does not route audio to VoiceOver, upload data, or enable neural conversion; Kiwi remains the safe fallback.")
                 }
 
                 Section {

@@ -7,9 +7,9 @@
 
 #ifndef JBV_HAVE_ORT
 int jbv_openvoice_audit_run(const char *encoder_path, const char *converter_path,
-                            int frames, jbv_openvoice_audit_result *out)
+                            int frames, int prefer_coreml, jbv_openvoice_audit_result *out)
 {
-    (void)encoder_path; (void)converter_path; (void)frames;
+    (void)encoder_path; (void)converter_path; (void)frames; (void)prefer_coreml;
     if (out) memset(out, 0, sizeof(*out));
     return -1;
 }
@@ -44,8 +44,13 @@ static int oa_env_ready(void)
     return oa_check(oa_api->CreateEnv(ORT_LOGGING_LEVEL_ERROR, "jbv-openvoice-audit", &oa_env));
 }
 
+/* Present in ONNX Runtime builds that include the Core ML execution provider.
+ * Weak import keeps older/non-CoreML frameworks safely on CPU. */
+extern OrtStatus *OrtSessionOptionsAppendExecutionProvider_CoreML(
+    OrtSessionOptions *options, uint32_t coreml_flags) __attribute__((weak_import));
+
 int jbv_openvoice_audit_run(const char *encoder_path, const char *converter_path,
-                            int frames, jbv_openvoice_audit_result *out)
+                            int frames, int prefer_coreml, jbv_openvoice_audit_result *out)
 {
     if (!out || !encoder_path || !converter_path || frames < 8 || frames > 256) return -1;
     memset(out, 0, sizeof(*out));
@@ -65,6 +70,19 @@ int jbv_openvoice_audit_run(const char *encoder_path, const char *converter_path
     oa_api->SetSessionGraphOptimizationLevel(opts, ORT_ENABLE_BASIC);
     oa_api->DisableCpuMemArena(opts);
     oa_api->DisableMemPattern(opts);
+    if (prefer_coreml) {
+        out->coreml_requested = 1;
+        if (OrtSessionOptionsAppendExecutionProvider_CoreML) {
+            /* ANE-capable devices only; MLProgram is supported on iOS 15+. */
+            const uint32_t flags = 0x004u | 0x010u;
+            OrtStatus *coreml_status = OrtSessionOptionsAppendExecutionProvider_CoreML(opts, flags);
+            if (coreml_status) {
+                oa_check(coreml_status); /* Continue with CPU fallback. */
+            } else {
+                out->coreml_registered = 1;
+            }
+        }
+    }
     if (oa_check(oa_api->CreateCpuMemoryInfo(OrtArenaAllocator, OrtMemTypeDefault, &memory))) goto done;
 
     double t = oa_now_ms();

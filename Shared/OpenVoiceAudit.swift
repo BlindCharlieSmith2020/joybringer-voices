@@ -55,13 +55,15 @@ public enum OpenVoiceAudit {
         var result = jbv_openvoice_audit_result()
         let status = encoder.path.withCString { encoderPath in
             converter.path.withCString { converterPath in
-                jbv_openvoice_audit_run(encoderPath, converterPath, Int32(frames), &result)
+                jbv_openvoice_audit_run(encoderPath, converterPath, Int32(frames), 1, &result)
             }
         }
         guard status == 0, result.success != 0 else {
             return "The local Q8 timing test could not run (status \(status)). Kiwi remains unchanged."
         }
-        return String(format: "Q8 local test: encoder load %.0f ms; converter load %.0f ms; cold converter %.0f ms; warm converter (%d runs) avg %.0f ms, min %.0f ms, max %.0f ms; output %d samples.",
+        let provider = result.coreml_registered != 0 ? "Core ML/ANE provider registered (partitioning still needs profiling)" : "Core ML provider unavailable or rejected; CPU fallback used"
+        return String(format: "Q8 Core ML test: %@; encoder load %.0f ms; converter load %.0f ms; cold converter %.0f ms; warm converter (%d runs) avg %.0f ms, min %.0f ms, max %.0f ms; output %d samples.",
+                      provider,
                       result.encoder_load_ms, result.converter_load_ms,
                       result.converter_run_ms, result.warm_count,
                       result.converter_warm_avg_ms, result.converter_warm_min_ms,

@@ -89,9 +89,11 @@ typedef struct {
     double converter_warm_avg_ms;
     double converter_warm_min_ms;
     double converter_warm_max_ms;
+    int coreml_requested;
+    int coreml_registered;
 } jbv_openvoice_audit_result;
 int jbv_openvoice_audit_run(const char *encoder_path, const char *converter_path,
-                            int frames, jbv_openvoice_audit_result *out);
+                            int frames, int prefer_coreml, jbv_openvoice_audit_result *out);
 
 /* RHVoice (LGPL-2.1+/GPL-3+). data_dir holds RHVoice's "voices" and
  * "languages" folders. rate and pitch are multipliers (1.0 = normal).
