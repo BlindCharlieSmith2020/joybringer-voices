@@ -131,6 +131,28 @@ int jbv_openvoice_audit_run(const char *encoder_path, const char *converter_path
         }
         out->output_samples = (int)(count > 2147483647 ? 2147483647 : count);
     }
+    if (conv_out) { oa_api->ReleaseValue(conv_out); conv_out = NULL; }
+    {
+        const char *names[4] = {"spec", "spec_lengths", "src_g", "tgt_g"};
+        const char *outputs[1] = {"audio"};
+        double sum = 0.0, minimum = 1.0e30, maximum = 0.0;
+        const int warm_count = 4;
+        for (int i = 0; i < warm_count; i++) {
+            t = oa_now_ms();
+            if (oa_check(oa_api->Run(converter, NULL, names, (const OrtValue *const *)conv_in, 4,
+                                     outputs, 1, &conv_out))) goto free_arrays;
+            double elapsed = oa_now_ms() - t;
+            sum += elapsed;
+            if (elapsed < minimum) minimum = elapsed;
+            if (elapsed > maximum) maximum = elapsed;
+            oa_api->ReleaseValue(conv_out);
+            conv_out = NULL;
+        }
+        out->warm_count = warm_count;
+        out->converter_warm_avg_ms = sum / (double)warm_count;
+        out->converter_warm_min_ms = minimum;
+        out->converter_warm_max_ms = maximum;
+    }
     out->success = 1;
     status = 0;
 

@@ -61,9 +61,11 @@ public enum OpenVoiceAudit {
         guard status == 0, result.success != 0 else {
             return "The local Q8 timing test could not run (status \(status)). Kiwi remains unchanged."
         }
-        return String(format: "Q8 local test: encoder load %.0f ms; converter load %.0f ms; encoder run %.0f ms; converter run %.0f ms; output %d samples.",
+        return String(format: "Q8 local test: encoder load %.0f ms; converter load %.0f ms; cold converter %.0f ms; warm converter (%d runs) avg %.0f ms, min %.0f ms, max %.0f ms; output %d samples.",
                       result.encoder_load_ms, result.converter_load_ms,
-                      result.encoder_run_ms, result.converter_run_ms,
+                      result.converter_run_ms, result.warm_count,
+                      result.converter_warm_avg_ms, result.converter_warm_min_ms,
+                      result.converter_warm_max_ms,
                       result.output_samples)
     }
 }

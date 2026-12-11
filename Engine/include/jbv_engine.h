@@ -85,6 +85,10 @@ typedef struct {
     double converter_load_ms;
     double encoder_run_ms;
     double converter_run_ms;
+    int warm_count;
+    double converter_warm_avg_ms;
+    double converter_warm_min_ms;
+    double converter_warm_max_ms;
 } jbv_openvoice_audit_result;
 int jbv_openvoice_audit_run(const char *encoder_path, const char *converter_path,
                             int frames, jbv_openvoice_audit_result *out);
