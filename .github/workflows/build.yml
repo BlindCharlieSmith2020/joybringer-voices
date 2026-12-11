@@ -58,7 +58,9 @@ jobs:
         run: |
           clang -O2 -Wall -IEngine/include tests/jbv_fx_test.c Engine/jbv_fx.c -lm -o jbv_fx_test
           ./jbv_fx_test
-          xcrun swiftc -O Shared/AppGroup.swift Shared/VoiceStudio.swift Shared/StudioKeychain.swift tests/studio_model_test/main.swift -o studio_model_test
+          xcrun swiftc -O Shared/LetterSpelling.swift tests/letter_spelling_test/main.swift -o letter_spelling_test
+          ./letter_spelling_test
+          xcrun swiftc -O Shared/AppGroup.swift Shared/NeuralVoiceProfile.swift Shared/VoiceStudio.swift Shared/StudioKeychain.swift tests/studio_model_test/main.swift -o studio_model_test
           ./studio_model_test
 
       - name: Engine tests on macOS

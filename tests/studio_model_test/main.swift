@@ -13,6 +13,18 @@ func same(_ what: String, _ got: String, _ want: String) {
     check("\(what): \"\(got)\"", got == want)
 }
 
+// --- consent-gated neural profile contract
+let profile = try! NeuralVoiceProfile(embedding: [Float](repeating: 1, count: NeuralVoiceProfile.embeddingDimension),
+                                      sourceSeconds: 20, consentConfirmed: true, consentDate: Date())
+check("neural profile has strict dimension", profile.embedding.count == 256)
+check("neural profile is normalized", abs(profile.embedding.reduce(Float(0)) { $0 + $1 * $1 } - 1) < 0.0001)
+check("neural profile is usable", profile.isUsable)
+check("neural consent is required", (try? NeuralVoiceProfile(embedding: profile.embedding, sourceSeconds: 20,
+                                                               consentConfirmed: false, consentDate: Date())) == nil)
+let profileData = try! JSONEncoder().encode(profile)
+let decodedProfile = try! JSONDecoder().decode(NeuralVoiceProfile.self, from: profileData)
+check("neural profile round trips", decodedProfile == profile)
+
 // --- parameter mapping and spoken values
 check("every control has a section", FXSection.allCases.reduce(0) { $0 + FXParam.params(in: $1).count } == FXParam.allCases.count)
 for p in FXParam.allCases {
@@ -89,6 +101,12 @@ try! store.upsert(matched)
 let m2 = other.voice(id: matched.id)
 check("recording voice keeps its kind and consent", m2?.kind == .recording && m2?.recording?.consentConfirmed == true && m2?.recording?.pitchHz == 182)
 matched.name = "x"
+
+let neural = StudioVoice(name: "Consented local profile", baseVoiceID: "nz.charlie.joybringervoices.voice.kiwi-p335",
+                         kind: .neural, neuralProfile: profile)
+try! store.upsert(neural)
+let n2 = other.voice(id: neural.id)
+check("neural voice keeps profile and consent", n2?.kind == .neural && n2?.neuralProfile?.isUsable == true)
 
 try! store.delete(id: copy.id)
 check("delete removes only that voice", store.load().count == 2 && store.voice(id: copy.id) == nil)

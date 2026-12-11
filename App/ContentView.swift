@@ -15,6 +15,7 @@ struct ContentView: View {
     @State private var backwardsMode = JBVSettings.shared.backwardsSoundMode
     @State private var refreshMessage = ""
     @State private var maori = JBVSettings.shared.maoriPronunciation
+    @State private var spellEveryLetter = JBVSettings.shared.spellEveryLetter
     static let maoriTestPhrase = "Kia ora, welcome to Whangārei, Aotearoa. The whānau are in Taupō, Kaitaia and Tauranga."
 
     private var voice: JBVVoice { VoiceCatalog.voice(id: voiceID) }
@@ -86,10 +87,14 @@ struct ContentView: View {
                     Toggle("Māori pronunciation", isOn: $maori)
                         .accessibilityHint("When on, Māori words and place names such as Whangārei and Aotearoa are spoken with Māori pronunciation")
                         .onChange(of: maori) { JBVSettings.shared.maoriPronunciation = $0 }
+
+                    Toggle("Pronounce every letter", isOn: $spellEveryLetter)
+                        .accessibilityHint("Speaks every letter in every word by name, including letters that are normally silent")
+                        .onChange(of: spellEveryLetter) { JBVSettings.shared.spellEveryLetter = $0 }
                 } header: {
                     Text("Pronunciation")
                 } footer: {
-                    Text("eSpeak NG and Kiwi voices use eSpeak NG's Māori rules for Māori words. Flite and RHVoice voices use English-friendly respellings.")
+                    Text("When enabled, each letter is spoken separately, so knight becomes kay en eye gee aitch tee. eSpeak NG and Kiwi voices use eSpeak NG's Māori rules for Māori words. Flite and RHVoice voices use English-friendly respellings.")
                 }
 
                 Section {

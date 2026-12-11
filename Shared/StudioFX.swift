@@ -165,10 +165,19 @@ extension VoiceCatalog {
     public static func resolve(_ s: StudioVoice) -> JBVVoice {
         var base = builtIn(id: s.baseVoiceID)
         let baseText = s.baseVoiceID == StudioVoice.noBase ? "No base voice, plain speech" : "Based on \(base.name)"
-        base = JBVVoice(id: s.id, name: s.name, engine: base.engine, trick: base.trick, group: .studio,
+        let engine: VoiceEngine
+        if s.kind == .neural, let profile = s.neuralProfile, profile.isUsable {
+            // Kiwi is currently the validated local fallback. The converter adapter will replace
+            // this path once the separately licensed OpenVoice weights are bundled.
+            engine = .neural(profile, 42, "en-GB-x-rp")
+        } else {
+            engine = base.engine
+        }
+        base = JBVVoice(id: s.id, name: s.name, engine: engine, trick: base.trick, group: .studio,
                         isFemale: base.isFemale, languages: base.languages, rate: base.rate * s.fx.speedMultiplier,
                         pitch: base.pitch, range: base.range, wordGap: base.wordGap,
-                        summary: (s.kind == .recording ? "Matched to a recording. " : "") +
+                        summary: (s.kind == .recording ? "Matched to a recording. " :
+                            s.kind == .neural ? "On-device neural profile; Kiwi fallback until converter weights are available. " : "") +
                             "\(baseText). \(s.fx.summary).",
                         crushHz: base.crushHz, crushBits: base.crushBits, crushGain: base.crushGain,
                         studio: s)

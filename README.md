@@ -19,6 +19,8 @@ plus a fully VoiceOver-accessible app for previews and settings.
 
 **Māori pronunciation** (new in 1.3.0, on by default): Māori words and place names (Whangārei, Taupō, Kaitaia, Tauranga, Aotearoa, kia ora, whānau, te reo and more) are found by a word list, macrons and Māori spelling rules. eSpeak NG and Kiwi voices say them with eSpeak NG's Māori rules; Flite and RHVoice voices use English-friendly respellings. Turn it off under Pronunciation in the app, and try it with **Test Māori pronunciation**.
 
+**Pronounce every letter**: an optional Pronunciation setting expands each Latin letter into its spoken name before synthesis, including letters that are silent in ordinary speech. For example, `knight` becomes `kay en eye gee aitch tee`. Punctuation and word boundaries remain in place, and the setting is shared with VoiceOver when the App Group is available.
+
 **BoopBot retro robot voices** (original): Retro Robot, Arcade Announcer, Pocket Computer.
 
 **Kokoro neural voices** (optional, off in the default 1.2.0 build): 28 American and British English voices (Apache-2.0). The code stays in the repo; turn it on with `JB_ENABLE_KOKORO=1`. That bundles the int8 model and ONNX Runtime and makes the IPA about 135 MB.

@@ -24,17 +24,19 @@ public final class SpeechRenderer {
         return espeakReady
     }
 
-    /// Apply the voice's text trick (Spoonerbot, Backwards Spelled).
+    /// Apply the voice's text trick (Spoonerbot, Backwards Spelled), followed
+    /// by the optional deliberately literal letter-by-letter mode.
     public func transformText(_ text: String, for voice: JBVVoice, settings: JBVSettings = .shared) -> String {
+        let transformed: String
         switch voice.trick {
         case .spoonerbot:
-            guard settings.spoonerbotEnabled else { return text }
-            return cString(text, jbv_spoonerise)
+            transformed = settings.spoonerbotEnabled ? cString(text, jbv_spoonerise) : text
         case .backwardsSpelled:
-            return cString(text, jbv_reverse_words)
+            transformed = cString(text, jbv_reverse_words)
         default:
-            return text
+            transformed = text
         }
+        return settings.spellEveryLetter ? LetterSpelling.expand(transformed) : transformed
     }
 
     private func cString(_ text: String, _ fn: (UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar>?) -> String {
@@ -108,6 +110,16 @@ public final class SpeechRenderer {
             }
         case .piper(let speaker, let phonemeVoice):
             status = synthPiper(speaker, phonemeVoice, text, speed: speed, maori: maori, audio: &audio)
+            if status != 0 {
+                jbv_audio_free(&audio)
+                audio = jbv_audio(samples: nil, count: 0, sample_rate: 0)
+                status = synthEspeak("en-NZ", text, voice: voice, speed: speed, pitch: pitch, audio: &audio)
+            }
+        case .neural(_, let fallbackSpeaker, let fallbackPhonemeVoice):
+            // NeuralVoiceRuntime intentionally reports no bundled model in this phase. Keeping
+            // the fallback here guarantees VoiceOver never becomes silent on unsupported devices.
+            status = synthPiper(fallbackSpeaker, fallbackPhonemeVoice, text, speed: speed,
+                                maori: maori, audio: &audio)
             if status != 0 {
                 jbv_audio_free(&audio)
                 audio = jbv_audio(samples: nil, count: 0, sample_rate: 0)

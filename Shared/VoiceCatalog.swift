@@ -15,6 +15,9 @@ public enum VoiceEngine: Equatable {
     case rhvoice(String)
     /// Piper-format VITS voice (en_GB-vctk-medium): speaker id and eSpeak voice for phonemes.
     case piper(Int, String)
+    /// Consent-gated tone-colour conversion. The associated Piper voice is the safe fallback
+    /// until a licensed converter model is bundled and validated on the target device.
+    case neural(NeuralVoiceProfile, Int, String)
 }
 
 public enum VoiceTrick: Equatable {

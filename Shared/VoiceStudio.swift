@@ -226,7 +226,7 @@ public struct RecordingMatchInfo: Codable, Equatable {
 }
 
 public struct StudioVoice: Codable, Equatable, Identifiable {
-    public enum Kind: String, Codable { case effects, recording }
+    public enum Kind: String, Codable { case effects, recording, neural }
 
     /// baseVoiceID for "None": no base voice, effects on plain built-in speech.
     public static let noBase = "none"
@@ -237,16 +237,20 @@ public struct StudioVoice: Codable, Equatable, Identifiable {
     public var fx: FXSettings
     public var kind: Kind
     public var recording: RecordingMatchInfo?
+    /// Consent-gated tone profile. The profile is optional so old Studio JSON remains valid.
+    public var neuralProfile: NeuralVoiceProfile?
     public var created: Date
     public var modified: Date
 
     public init(id: String = StudioStore.newID(), name: String, baseVoiceID: String, fx: FXSettings = FXSettings(),
-                kind: Kind = .effects, recording: RecordingMatchInfo? = nil, created: Date = Date()) {
+                kind: Kind = .effects, recording: RecordingMatchInfo? = nil,
+                neuralProfile: NeuralVoiceProfile? = nil, created: Date = Date()) {
         self.id = id; self.name = name; self.baseVoiceID = baseVoiceID; self.fx = fx
-        self.kind = kind; self.recording = recording; self.created = created; self.modified = created
+        self.kind = kind; self.recording = recording; self.neuralProfile = neuralProfile
+        self.created = created; self.modified = created
     }
 
-    enum CodingKeys: String, CodingKey { case id, name, baseVoiceID, fx, kind, recording, created, modified }
+    enum CodingKeys: String, CodingKey { case id, name, baseVoiceID, fx, kind, recording, neuralProfile, created, modified }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -257,6 +261,7 @@ public struct StudioVoice: Codable, Equatable, Identifiable {
         fx = (try? c.decodeIfPresent(FXSettings.self, forKey: .fx)) ?? FXSettings()
         kind = (try? c.decodeIfPresent(Kind.self, forKey: .kind)) ?? .effects
         recording = try? c.decodeIfPresent(RecordingMatchInfo.self, forKey: .recording)
+        neuralProfile = try? c.decodeIfPresent(NeuralVoiceProfile.self, forKey: .neuralProfile)
         created = (try? c.decodeIfPresent(Date.self, forKey: .created)) ?? Date(timeIntervalSince1970: 0)
         modified = (try? c.decodeIfPresent(Date.self, forKey: .modified)) ?? created
     }
