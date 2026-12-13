@@ -144,6 +144,8 @@ struct ContentView: View {
                 } footer: {
                     Text(JBVSettings.shared.usingAppGroup
                          ? "These settings are shared with VoiceOver."
+                         : JBVSettings.shared.sharingAvailable
+                         ? "This install has no App Group (Sideloadly), so settings are shared with VoiceOver through the keychain instead."
                          : "VoiceOver sharing is unavailable in this install. The app preview uses your choices, but VoiceOver uses its defaults. Reinstall with an App Group-capable sideloading method such as AltStore or SideStore.")
                 }
 

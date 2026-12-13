@@ -5,8 +5,9 @@
 import Foundation
 
 /// Settings shared between the app and the VoiceOver voice extension through an App Group.
-/// If the App Group is not available (for example after some sideloading tools strip it),
-/// each side falls back to its own defaults and the built-in defaults below.
+/// Sideloadly does not register App Groups, so when there is no App Group the settings are
+/// mirrored through the shared keychain instead (the same fallback Studio voices use), and
+/// the extension reads them from there. AltStore installs keep using the App Group.
 public enum BackwardsSoundMode: String, CaseIterable, Identifiable {
     case phrase
     case word
@@ -81,10 +82,35 @@ public final class JBVSettings {
         static let letterMode = "letterMode"
     }
 
+    /// The settings the extension needs, as one keychain item.
+    private struct Snapshot: Codable {
+        var maoriPronunciation: Bool?
+        var letterMode: String?
+        var spoonerbotEnabled: Bool?
+        var backwardsSoundMode: String?
+    }
+
+    private var keychainSnapshot: Snapshot? {
+        guard !usingAppGroup, let data = StudioKeychain.read("settings") else { return nil }
+        return try? JSONDecoder().decode(Snapshot.self, from: data)
+    }
+
+    /// True when settings can reach the extension: App Group, or keychain fallback.
+    public var sharingAvailable: Bool { usingAppGroup || StudioKeychain.isAvailable }
+
+    private func mirrorToKeychain() {
+        guard !usingAppGroup, StudioKeychain.isAvailable else { return }
+        let snap = Snapshot(maoriPronunciation: defaults.bool(forKey: Keys.maoriPronunciation),
+                            letterMode: defaults.string(forKey: Keys.letterMode),
+                            spoonerbotEnabled: defaults.bool(forKey: Keys.spoonerbotEnabled),
+                            backwardsSoundMode: defaults.string(forKey: Keys.backwardsSoundMode))
+        if let data = try? JSONEncoder().encode(snap) { StudioKeychain.write("settings", data) }
+    }
+
     /// Speak Māori words with Māori pronunciation (eSpeak NG mi rules). Default on.
     public var maoriPronunciation: Bool {
-        get { defaults.object(forKey: Keys.maoriPronunciation) == nil ? true : defaults.bool(forKey: Keys.maoriPronunciation) }
-        set { defaults.set(newValue, forKey: Keys.maoriPronunciation) }
+        get { keychainSnapshot?.maoriPronunciation ?? (defaults.object(forKey: Keys.maoriPronunciation) == nil ? true : defaults.bool(forKey: Keys.maoriPronunciation)) }
+        set { defaults.set(newValue, forKey: Keys.maoriPronunciation); mirrorToKeychain() }
     }
 
     /// Speak every Latin letter by name, including letters silent in normal words.
@@ -98,22 +124,22 @@ public final class JBVSettings {
     /// names, which is what it used to do.
     public var letterMode: LetterMode {
         get {
-            if let raw = defaults.string(forKey: Keys.letterMode), let mode = LetterMode(rawValue: raw) {
+            if let raw = keychainSnapshot?.letterMode ?? defaults.string(forKey: Keys.letterMode), let mode = LetterMode(rawValue: raw) {
                 return mode
             }
             return defaults.bool(forKey: Keys.spellEveryLetter) ? .names : .off
         }
-        set { defaults.set(newValue.rawValue, forKey: Keys.letterMode) }
+        set { defaults.set(newValue.rawValue, forKey: Keys.letterMode); mirrorToKeychain() }
     }
 
     public var spoonerbotEnabled: Bool {
-        get { defaults.bool(forKey: Keys.spoonerbotEnabled) }
-        set { defaults.set(newValue, forKey: Keys.spoonerbotEnabled) }
+        get { keychainSnapshot?.spoonerbotEnabled ?? defaults.bool(forKey: Keys.spoonerbotEnabled) }
+        set { defaults.set(newValue, forKey: Keys.spoonerbotEnabled); mirrorToKeychain() }
     }
 
     public var backwardsSoundMode: BackwardsSoundMode {
-        get { BackwardsSoundMode(rawValue: defaults.string(forKey: Keys.backwardsSoundMode) ?? "") ?? .phrase }
-        set { defaults.set(newValue.rawValue, forKey: Keys.backwardsSoundMode) }
+        get { BackwardsSoundMode(rawValue: keychainSnapshot?.backwardsSoundMode ?? defaults.string(forKey: Keys.backwardsSoundMode) ?? "") ?? .phrase }
+        set { defaults.set(newValue.rawValue, forKey: Keys.backwardsSoundMode); mirrorToKeychain() }
     }
 
     public var previewRate: Double {
