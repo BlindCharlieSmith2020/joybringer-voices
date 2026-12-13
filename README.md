@@ -19,7 +19,11 @@ plus a fully VoiceOver-accessible app for previews and settings.
 
 **Māori pronunciation** (new in 1.3.0, on by default): Māori words and place names (Whangārei, Taupō, Kaitaia, Tauranga, Aotearoa, kia ora, whānau, te reo and more) are found by a word list, macrons and Māori spelling rules. eSpeak NG and Kiwi voices say them with eSpeak NG's Māori rules; Flite and RHVoice voices use English-friendly respellings. Turn it off under Pronunciation in the app, and try it with **Test Māori pronunciation**.
 
-**Pronounce every letter**: an optional Pronunciation setting expands each Latin letter into its spoken name before synthesis, including letters that are silent in ordinary speech. For example, `knight` becomes `kay en eye gee aitch tee`. Punctuation and word boundaries remain in place, and the setting is shared with VoiceOver when the App Group is available.
+**Pronounce every letter**: an optional Pronunciation setting with four modes. **Letter sounds, every letter** sounds out each letter including silent ones (`cat` → `cuh a tuh`, `cake` → `cuh a kuh eh`). **Letter sounds, natural** keeps letter groups that make one sound together and leaves silent letters quiet (`cake` → `cuh ay kuh`, `ship` → `shuh ih puh`, `knight` → `nuh eye tuh`). **Letter names** is the original spelling mode (`knight` → `kay en eye gee aitch tee`). Punctuation and word boundaries remain in place, and the setting is shared with VoiceOver when the App Group is available.
+
+**SAM voices** run faster than SAM's classic C64 timing: at 1.0x they use 0.45 of the historical frame-repeat count, so they keep up with VoiceOver rates instead of trailing behind.
+
+More engines are shortlisted in [docs/ENGINES.md](docs/ENGINES.md) (KittenTTS next; DECtalk only if its licence is clarified).
 
 **BoopBot retro robot voices** (original): Retro Robot, Arcade Announcer, Pocket Computer.
 

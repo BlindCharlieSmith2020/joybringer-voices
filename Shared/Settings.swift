@@ -5,8 +5,9 @@
 import Foundation
 
 /// Settings shared between the app and the VoiceOver voice extension through an App Group.
-/// If the App Group is not available (for example after some sideloading tools strip it),
-/// each side falls back to its own defaults and the built-in defaults below.
+/// Sideloadly does not register App Groups, so when there is no App Group the settings are
+/// mirrored through the shared keychain instead (the same fallback Studio voices use), and
+/// the extension reads them from there. AltStore installs keep using the App Group.
 public enum BackwardsSoundMode: String, CaseIterable, Identifiable {
     case phrase
     case word
@@ -15,6 +16,33 @@ public enum BackwardsSoundMode: String, CaseIterable, Identifiable {
         switch self {
         case .phrase: return "Each phrase"
         case .word: return "Each word"
+        }
+    }
+}
+
+/// How "Pronounce every letter" speaks. Charlie asked for letter *sounds*
+/// ("cuh a tuh") instead of letter names, switchable between literal and
+/// natural; names stay available for anyone who prefers the old behaviour.
+public enum LetterMode: String, CaseIterable, Identifiable {
+    case off
+    case soundsEveryLetter
+    case soundsNatural
+    case names
+    public var id: String { rawValue }
+    public var label: String {
+        switch self {
+        case .off: return "Off"
+        case .soundsEveryLetter: return "Letter sounds, every letter"
+        case .soundsNatural: return "Letter sounds, natural"
+        case .names: return "Letter names"
+        }
+    }
+    public var hint: String {
+        switch self {
+        case .off: return "Words are spoken normally"
+        case .soundsEveryLetter: return "Every letter is sounded separately, including silent letters, so cake becomes cuh a kuh eh"
+        case .soundsNatural: return "Letter groups that make one sound stay together and silent letters stay quiet, so cake becomes cuh ay kuh and ship becomes shuh ih puh"
+        case .names: return "Every letter is spoken by name, including letters that are normally silent, so knight becomes kay en eye gee aitch tee"
         }
     }
 }
@@ -51,28 +79,67 @@ public final class JBVSettings {
         static let previewVoice = "previewVoice"
         static let maoriPronunciation = "maoriPronunciation"
         static let spellEveryLetter = "spellEveryLetter"
+        static let letterMode = "letterMode"
+    }
+
+    /// The settings the extension needs, as one keychain item.
+    private struct Snapshot: Codable {
+        var maoriPronunciation: Bool?
+        var letterMode: String?
+        var spoonerbotEnabled: Bool?
+        var backwardsSoundMode: String?
+    }
+
+    private var keychainSnapshot: Snapshot? {
+        guard !usingAppGroup, let data = StudioKeychain.read("settings") else { return nil }
+        return try? JSONDecoder().decode(Snapshot.self, from: data)
+    }
+
+    /// True when settings can reach the extension: App Group, or keychain fallback.
+    public var sharingAvailable: Bool { usingAppGroup || StudioKeychain.isAvailable }
+
+    private func mirrorToKeychain() {
+        guard !usingAppGroup, StudioKeychain.isAvailable else { return }
+        let snap = Snapshot(maoriPronunciation: defaults.bool(forKey: Keys.maoriPronunciation),
+                            letterMode: defaults.string(forKey: Keys.letterMode),
+                            spoonerbotEnabled: defaults.bool(forKey: Keys.spoonerbotEnabled),
+                            backwardsSoundMode: defaults.string(forKey: Keys.backwardsSoundMode))
+        if let data = try? JSONEncoder().encode(snap) { StudioKeychain.write("settings", data) }
     }
 
     /// Speak Māori words with Māori pronunciation (eSpeak NG mi rules). Default on.
     public var maoriPronunciation: Bool {
-        get { defaults.object(forKey: Keys.maoriPronunciation) == nil ? true : defaults.bool(forKey: Keys.maoriPronunciation) }
-        set { defaults.set(newValue, forKey: Keys.maoriPronunciation) }
+        get { keychainSnapshot?.maoriPronunciation ?? (defaults.object(forKey: Keys.maoriPronunciation) == nil ? true : defaults.bool(forKey: Keys.maoriPronunciation)) }
+        set { defaults.set(newValue, forKey: Keys.maoriPronunciation); mirrorToKeychain() }
     }
 
     /// Speak every Latin letter by name, including letters silent in normal words.
+    /// Legacy switch, kept for migration; `letterMode` is the real setting now.
     public var spellEveryLetter: Bool {
         get { defaults.bool(forKey: Keys.spellEveryLetter) }
         set { defaults.set(newValue, forKey: Keys.spellEveryLetter) }
     }
 
+    /// Pronounce-every-letter mode. Migrates the old on/off switch to letter
+    /// names, which is what it used to do.
+    public var letterMode: LetterMode {
+        get {
+            if let raw = keychainSnapshot?.letterMode ?? defaults.string(forKey: Keys.letterMode), let mode = LetterMode(rawValue: raw) {
+                return mode
+            }
+            return defaults.bool(forKey: Keys.spellEveryLetter) ? .names : .off
+        }
+        set { defaults.set(newValue.rawValue, forKey: Keys.letterMode); mirrorToKeychain() }
+    }
+
     public var spoonerbotEnabled: Bool {
-        get { defaults.bool(forKey: Keys.spoonerbotEnabled) }
-        set { defaults.set(newValue, forKey: Keys.spoonerbotEnabled) }
+        get { keychainSnapshot?.spoonerbotEnabled ?? defaults.bool(forKey: Keys.spoonerbotEnabled) }
+        set { defaults.set(newValue, forKey: Keys.spoonerbotEnabled); mirrorToKeychain() }
     }
 
     public var backwardsSoundMode: BackwardsSoundMode {
-        get { BackwardsSoundMode(rawValue: defaults.string(forKey: Keys.backwardsSoundMode) ?? "") ?? .phrase }
-        set { defaults.set(newValue.rawValue, forKey: Keys.backwardsSoundMode) }
+        get { BackwardsSoundMode(rawValue: keychainSnapshot?.backwardsSoundMode ?? defaults.string(forKey: Keys.backwardsSoundMode) ?? "") ?? .phrase }
+        set { defaults.set(newValue.rawValue, forKey: Keys.backwardsSoundMode); mirrorToKeychain() }
     }
 
     public var previewRate: Double {
