@@ -36,7 +36,12 @@ public final class SpeechRenderer {
         default:
             transformed = text
         }
-        return settings.spellEveryLetter ? LetterSpelling.expand(transformed) : transformed
+        switch settings.letterMode {
+        case .off: return transformed
+        case .soundsEveryLetter: return LetterSounds.expand(transformed, natural: false)
+        case .soundsNatural: return LetterSounds.expand(transformed, natural: true)
+        case .names: return LetterSpelling.expand(transformed)
+        }
     }
 
     private func cString(_ text: String, _ fn: (UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar>?) -> String {
@@ -179,10 +184,11 @@ public final class SpeechRenderer {
         default: values = (64, 72, 128, 128)
         }
         // SAM's original speed=72 is a C64-era timing value and sounds much
-        // slower than JoyBringer's modern 1.0x rate. Use approximately 2/3 of
-        // the historical frame-repeat count at 1.0x, then invert it because
-        // larger SAM speed values are slower. This keeps 0.5x..2.5x useful.
-        let samSpeed = Int32(max(1, min(255, (Double(values.1) * 0.67) / max(0.25, speed))))
+        // slower than JoyBringer's modern 1.0x rate. Charlie found even 2/3 of
+        // the historical frame-repeat count too slow, so use 0.45 of it at
+        // 1.0x (about 1.5x faster again), then invert it because larger SAM
+        // speed values are slower. This keeps 0.5x..2.5x useful.
+        let samSpeed = Int32(max(1, min(255, (Double(values.1) * 0.45) / max(0.25, speed))))
         let samPitch = Int32(max(0, min(255, Double(values.0) / max(0.5, pitch))))
         return text.withCString { t in
             jbv_sam_synth(t, samPitch, samSpeed, values.2, values.3, 0, 50, &audio)

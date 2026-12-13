@@ -19,6 +19,33 @@ public enum BackwardsSoundMode: String, CaseIterable, Identifiable {
     }
 }
 
+/// How "Pronounce every letter" speaks. Charlie asked for letter *sounds*
+/// ("cuh a tuh") instead of letter names, switchable between literal and
+/// natural; names stay available for anyone who prefers the old behaviour.
+public enum LetterMode: String, CaseIterable, Identifiable {
+    case off
+    case soundsEveryLetter
+    case soundsNatural
+    case names
+    public var id: String { rawValue }
+    public var label: String {
+        switch self {
+        case .off: return "Off"
+        case .soundsEveryLetter: return "Letter sounds, every letter"
+        case .soundsNatural: return "Letter sounds, natural"
+        case .names: return "Letter names"
+        }
+    }
+    public var hint: String {
+        switch self {
+        case .off: return "Words are spoken normally"
+        case .soundsEveryLetter: return "Every letter is sounded separately, including silent letters, so cake becomes cuh a kuh eh"
+        case .soundsNatural: return "Letter groups that make one sound stay together and silent letters stay quiet, so cake becomes cuh ay kuh and ship becomes shuh ih puh"
+        case .names: return "Every letter is spoken by name, including letters that are normally silent, so knight becomes kay en eye gee aitch tee"
+        }
+    }
+}
+
 public final class JBVSettings {
     public static let appGroup = "group.nz.charlie.joybringervoices"
     public static let shared = JBVSettings()
@@ -51,6 +78,7 @@ public final class JBVSettings {
         static let previewVoice = "previewVoice"
         static let maoriPronunciation = "maoriPronunciation"
         static let spellEveryLetter = "spellEveryLetter"
+        static let letterMode = "letterMode"
     }
 
     /// Speak Māori words with Māori pronunciation (eSpeak NG mi rules). Default on.
@@ -60,9 +88,22 @@ public final class JBVSettings {
     }
 
     /// Speak every Latin letter by name, including letters silent in normal words.
+    /// Legacy switch, kept for migration; `letterMode` is the real setting now.
     public var spellEveryLetter: Bool {
         get { defaults.bool(forKey: Keys.spellEveryLetter) }
         set { defaults.set(newValue, forKey: Keys.spellEveryLetter) }
+    }
+
+    /// Pronounce-every-letter mode. Migrates the old on/off switch to letter
+    /// names, which is what it used to do.
+    public var letterMode: LetterMode {
+        get {
+            if let raw = defaults.string(forKey: Keys.letterMode), let mode = LetterMode(rawValue: raw) {
+                return mode
+            }
+            return defaults.bool(forKey: Keys.spellEveryLetter) ? .names : .off
+        }
+        set { defaults.set(newValue.rawValue, forKey: Keys.letterMode) }
     }
 
     public var spoonerbotEnabled: Bool {
