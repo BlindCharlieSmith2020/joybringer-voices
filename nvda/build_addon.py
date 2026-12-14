@@ -16,8 +16,13 @@ import urllib.request
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PIPER_URL = ("https://github.com/rhasspy/piper/releases/download/"
-             "2023.11.14-2/piper_windows_amd64.zip")
+# piper1-gpl (GPL-3.0-or-later) handles this model's multi-codepoint
+# diphthong phonemes (aɪ, aʊ, ...); the old rhasspy piper.exe does not.
+WHEELS = [
+    ("piper-tts", "1.9.1", "cp39-abi3-win_amd64"),
+    ("onnxruntime", "1.32.0", "cp313-cp313-win_amd64"),
+    ("pathvalidate", "3.3.1", "py3-none-any"),
+]
 MODEL_REV = "7e394cbe8861b97c4b4bccbae60f2ce57dcd916f"
 MODEL_BASE = ("https://huggingface.co/rhasspy/piper-voices/resolve/%s/"
               "en/en_GB/vctk/medium" % MODEL_REV)
@@ -35,7 +40,7 @@ Kirsten MacDonald, University of Edinburgh, CSTR).
 Licence: Creative Commons Attribution 4.0 International (CC BY 4.0),
 https://creativecommons.org/licenses/by/4.0/
 Speakers used: p335 (id 42, Kiwi) and p374 (id 25, Kiwi Bloke).
-Piper engine: MIT, https://github.com/rhasspy/piper
+Piper engine: piper1-gpl, GPL-3.0-or-later, https://github.com/OHF-Voice/piper1-gpl
 eSpeak NG phonemisation data: GPL-3.0-or-later, https://github.com/espeak-ng/espeak-ng
 Phonon voices: Gradium Phonon 31M English (Apache-2.0),
 https://huggingface.co/gradium/phonon-31m-en
@@ -55,19 +60,24 @@ def main():
         shutil.rmtree(stage)
     shutil.copytree(os.path.join(HERE, "addon"), stage,
                     ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-    data = os.path.join(stage, "synthDrivers", "joyBringerLib", "data")
+    data = os.path.join(stage, "joyBringerLib", "data")
     os.makedirs(data)
 
-    piper_zip = zipfile.ZipFile(io.BytesIO(fetch(PIPER_URL)))
-    for name in piper_zip.namelist():
-        # piper/piper.exe, piper/*.dll, piper/espeak-ng-data/...
-        rel = name.split("/", 1)[1] if "/" in name else name
-        if not rel or rel.endswith("/"):
-            continue
-        dest = os.path.join(data, rel)
-        os.makedirs(os.path.dirname(dest), exist_ok=True)
-        with open(dest, "wb") as f:
-            f.write(piper_zip.read(name))
+    import json as _json
+    vendor = os.path.join(stage, "joyBringerLib", "vendor")
+    os.makedirs(vendor)
+    for pkg, version, tag in WHEELS:
+        meta = _json.loads(fetch(
+            "https://pypi.org/pypi/%s/%s/json" % (pkg, version)))
+        url = next(f["url"] for f in meta["urls"] if tag in f["filename"])
+        wheel = zipfile.ZipFile(io.BytesIO(fetch(url)))
+        for name in wheel.namelist():
+            if ".dist-info/" in name or name.endswith("/"):
+                continue
+            dest = os.path.join(vendor, name)
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            with open(dest, "wb") as f:
+                f.write(wheel.read(name))
 
     model = fetch(MODEL_BASE + "/en_GB-vctk-medium.onnx")
     digest = hashlib.sha256(model).hexdigest()
@@ -89,7 +99,7 @@ def main():
     with open(os.path.join(data, "ATTRIBUTION.txt"), "w") as f:
         f.write(ATTRIBUTION)
 
-    out = os.path.join(HERE, "joyBringerVoices-1.5.2.nvda-addon")
+    out = os.path.join(HERE, "joyBringerVoices-1.5.5.nvda-addon")
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for root, _dirs, files in os.walk(stage):
             for fn in files:

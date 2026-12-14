@@ -9,7 +9,7 @@ Kiwi model, verifies its SHA-256, packages everything):
 
     python3 nvda/build_addon.py
 
-That produces `nvda/joyBringerVoices-1.5.2.nvda-addon`; install it from
+That produces `nvda/joyBringerVoices-1.5.5.nvda-addon`; install it from
 NVDA's Add-on Store (Install from external source) and restart NVDA, then
 choose "JoyBringer Voices (Kiwi)" as the synthesizer.
 

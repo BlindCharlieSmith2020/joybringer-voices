@@ -2,8 +2,7 @@ import math
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "addon",
-                                "synthDrivers", "joyBringerLib"))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "addon", "joyBringerLib"))
 import fx
 import tricks
 from kiwi_voices import all_voices
@@ -31,14 +30,13 @@ print("ok: 40 Kiwi variants, tricks, effects")
 HERE = os.path.dirname(os.path.abspath(__file__))
 import importlib.util
 _spec = importlib.util.spec_from_file_location(
-    "phonon_voices", os.path.join(HERE, "..", "addon", "synthDrivers",
-                                  "joyBringerLib", "phonon_voices.py"))
+    "phonon_voices", os.path.join(HERE, "..", "addon", "joyBringerLib", "phonon_voices.py"))
 _mod = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_mod)
 PHONON_VOICES = _mod.PHONON_VOICES
 assert len(PHONON_VOICES) == 6
 for v in PHONON_VOICES:
-    path = os.path.join(HERE, "..", "addon", "synthDrivers", "joyBringerLib",
+    path = os.path.join(HERE, "..", "addon", "joyBringerLib",
                         "voices", v["file"] + ".b64")
     assert os.path.getsize(path) > 200000, path
 print("ok: 6 Phonon voices present")

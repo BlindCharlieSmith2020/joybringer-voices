@@ -29,20 +29,24 @@ except AttributeError:
     from synthDriverHandler import (PitchSetting, RateSetting, VoiceSetting,
                                     VolumeSetting)
 import nvwave
+from logHandler import log
 
-from .joyBringerLib import fx as fxmod
-from .joyBringerLib import tricks
-from .joyBringerLib.kiwi_voices import all_voices
-from .joyBringerLib.phonon_voices import PHONON_VOICES
+import sys as _sys
+_ADDON_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _ADDON_ROOT not in _sys.path:
+    _sys.path.insert(0, _ADDON_ROOT)
+from joyBringerLib import fx as fxmod
+from joyBringerLib import tricks
+from joyBringerLib.kiwi_voices import all_voices
+from joyBringerLib.phonon_voices import PHONON_VOICES
 
 SAMPLE_RATE = 22050
 HERE = os.path.dirname(os.path.abspath(__file__))
-DATA = os.path.join(HERE, "joyBringerLib", "data")
-PIPER = os.path.join(DATA, "piper.exe")
+DATA = os.path.join(_ADDON_ROOT, "joyBringerLib", "data")
 MODEL = os.path.join(DATA, "en_GB-vctk-medium.onnx")
 PTTS = os.path.join(DATA, "ptts.exe")
 PHONON_MODEL = os.path.join(DATA, "phonon")
-VOICES_DIR = os.path.join(HERE, "joyBringerLib", "voices")
+VOICES_DIR = os.path.join(_ADDON_ROOT, "joyBringerLib", "voices")
 
 
 class SynthDriver(SynthDriver):
@@ -53,7 +57,9 @@ class SynthDriver(SynthDriver):
 
     @classmethod
     def check(cls):
-        return os.path.isfile(PIPER) and os.path.isfile(MODEL)
+        # Always list the synth; missing data is reported at speak time
+        # rather than hiding the driver from NVDA's list.
+        return True
 
     def __init__(self):
         super().__init__()
@@ -144,6 +150,16 @@ class SynthDriver(SynthDriver):
             self._player.idle()
             synthDriverHandler.synthDoneSpeaking.notify(synth=self)
 
+    def _load_piper(self):
+        if getattr(self, "_piper_voice", None) is None:
+            import sys
+            vendor = os.path.join(_ADDON_ROOT, "joyBringerLib", "vendor")
+            if vendor not in sys.path:
+                sys.path.insert(0, vendor)
+            from piper_tts import PiperVoice
+            self._piper_voice = PiperVoice.load(MODEL)
+        return self._piper_voice
+
     def _synthesise_phonon(self, text, voice, rate, pitch, volume):
         import base64, tempfile, wave
         out_path = None
@@ -162,13 +178,18 @@ class SynthDriver(SynthDriver):
                    "-v", voice_path,
                    text, "-o", out_path]
             self._proc = subprocess.Popen(
-                cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-            self._proc.wait(timeout=180)
+            _out, err = self._proc.communicate(timeout=180)
+            if self._proc.returncode != 0:
+                log.error("JoyBringer ptts failed rc=%s err=%s"
+                          % (self._proc.returncode,
+                             err[:500].decode("utf-8", "replace")))
             with wave.open(out_path, "rb") as w:
                 raw = w.readframes(w.getnframes())
                 src_rate = w.getframerate()
         except Exception:
+            log.exception("JoyBringer Phonon synthesis failed")
             return b""
         finally:
             for tmp in (out_path, voice_path):
@@ -202,15 +223,17 @@ class SynthDriver(SynthDriver):
         speed = voice["fx"].get("speed", 100) / 100.0
         # NVDA rate 0..100 -> length scale; 50 is normal.
         length_scale = max(0.35, min(2.5, (1.6 - rate / 62.5) / speed))
-        cmd = [PIPER, "--model", MODEL, "--speaker", str(voice["speaker"]),
-               "--length-scale", "%.3f" % length_scale, "--output-raw"]
         try:
-            self._proc = subprocess.Popen(
-                cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                stderr=subprocess.DEVNULL,
-                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-            raw, _ = self._proc.communicate(text.encode("utf-8"), timeout=120)
+            piper_voice = self._load_piper()
+            from piper_tts import SynthesisConfig
+            config = SynthesisConfig(speaker_id=voice["speaker"],
+                                     length_scale=length_scale)
+            raw = b"".join(chunk.audio_int16_bytes for chunk in
+                           piper_voice.synthesize(text, syn_config=config))
+            if not raw:
+                log.error("JoyBringer piper produced no audio for %r" % text)
         except Exception:
+            log.exception("JoyBringer piper synthesis failed")
             return b""
         samples = array.array("h")
         samples.frombytes(raw[:len(raw) - len(raw) % 2])
