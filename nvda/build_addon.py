@@ -55,7 +55,7 @@ def main():
         shutil.rmtree(stage)
     shutil.copytree(os.path.join(HERE, "addon"), stage,
                     ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-    data = os.path.join(stage, "synthDrivers", "joyBringer", "data")
+    data = os.path.join(stage, "synthDrivers", "joyBringerLib", "data")
     os.makedirs(data)
 
     piper_zip = zipfile.ZipFile(io.BytesIO(fetch(PIPER_URL)))
@@ -89,7 +89,7 @@ def main():
     with open(os.path.join(data, "ATTRIBUTION.txt"), "w") as f:
         f.write(ATTRIBUTION)
 
-    out = os.path.join(HERE, "joyBringerVoices-1.5.1.nvda-addon")
+    out = os.path.join(HERE, "joyBringerVoices-1.5.2.nvda-addon")
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for root, _dirs, files in os.walk(stage):
             for fn in files:

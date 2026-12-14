@@ -15,24 +15,34 @@ import threading
 from collections import OrderedDict
 
 import synthDriverHandler
-from synthDriverHandler import (BreakCommand, IndexCommand, PitchSetting,
-                                RateSetting, SynthDriver, VoiceInfo,
-                                VoiceSetting, VolumeSetting)
+from synthDriverHandler import SynthDriver, VoiceInfo
+try:  # NVDA 2026+
+    from speech.commands import BreakCommand, IndexCommand
+except ImportError:  # NVDA <= 2025
+    from synthDriverHandler import BreakCommand, IndexCommand
+try:
+    VoiceSetting = SynthDriver.VoiceSetting
+    RateSetting = SynthDriver.RateSetting
+    PitchSetting = SynthDriver.PitchSetting
+    VolumeSetting = SynthDriver.VolumeSetting
+except AttributeError:
+    from synthDriverHandler import (PitchSetting, RateSetting, VoiceSetting,
+                                    VolumeSetting)
 import nvwave
 
-from .joyBringer import fx as fxmod
-from .joyBringer import tricks
-from .joyBringer.kiwi_voices import all_voices
-from .joyBringer.phonon_voices import PHONON_VOICES
+from .joyBringerLib import fx as fxmod
+from .joyBringerLib import tricks
+from .joyBringerLib.kiwi_voices import all_voices
+from .joyBringerLib.phonon_voices import PHONON_VOICES
 
 SAMPLE_RATE = 22050
 HERE = os.path.dirname(os.path.abspath(__file__))
-DATA = os.path.join(HERE, "joyBringer", "data")
+DATA = os.path.join(HERE, "joyBringerLib", "data")
 PIPER = os.path.join(DATA, "piper.exe")
 MODEL = os.path.join(DATA, "en_GB-vctk-medium.onnx")
 PTTS = os.path.join(DATA, "ptts.exe")
 PHONON_MODEL = os.path.join(DATA, "phonon")
-VOICES_DIR = os.path.join(HERE, "joyBringer", "voices")
+VOICES_DIR = os.path.join(HERE, "joyBringerLib", "voices")
 
 
 class SynthDriver(SynthDriver):
