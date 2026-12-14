@@ -78,7 +78,7 @@ check("every letter", SilentLetters.expand("letter"), "let-ter")
 check("every day", SilentLetters.expand("day"), "day-ee")
 check("every low", SilentLetters.expand("low"), "low-wuh")
 check("every pie", SilentLetters.expand("pie"), "py-ee")
-check("silent digits", SilentLetters.expand("A1"), "a 1")
+check("silent digits", SilentLetters.expand("A1"), "A 1")
 check("silent empty", SilentLetters.expand("   "), "")
 
 exit(failures == 0 ? 0 : 1)
