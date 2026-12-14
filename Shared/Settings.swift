@@ -27,6 +27,7 @@ public enum LetterMode: String, CaseIterable, Identifiable {
     case off
     case soundsEveryLetter
     case soundsNatural
+    case silentLettersPronounced
     case names
     public var id: String { rawValue }
     public var label: String {
@@ -34,6 +35,7 @@ public enum LetterMode: String, CaseIterable, Identifiable {
         case .off: return "Off"
         case .soundsEveryLetter: return "Letter sounds, every letter"
         case .soundsNatural: return "Letter sounds, natural"
+        case .silentLettersPronounced: return "Silent letters pronounced"
         case .names: return "Letter names"
         }
     }
@@ -42,6 +44,7 @@ public enum LetterMode: String, CaseIterable, Identifiable {
         case .off: return "Words are spoken normally"
         case .soundsEveryLetter: return "Every letter is sounded separately, including silent letters, so cake becomes cuh a kuh eh"
         case .soundsNatural: return "Letter groups that make one sound stay together and silent letters stay quiet, so cake becomes cuh ay kuh and ship becomes shuh ih puh"
+        case .silentLettersPronounced: return "Words stay whole but silent letters are sounded, so knight becomes kuhnyguht, doubt becomes dowbuht and cough becomes cowguh"
         case .names: return "Every letter is spoken by name, including letters that are normally silent, so knight becomes kay en eye gee aitch tee"
         }
     }

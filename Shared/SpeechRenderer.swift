@@ -40,6 +40,7 @@ public final class SpeechRenderer {
         case .off: return transformed
         case .soundsEveryLetter: return LetterSounds.expand(transformed, natural: false)
         case .soundsNatural: return LetterSounds.expand(transformed, natural: true)
+        case .silentLettersPronounced: return SilentLetters.expand(transformed)
         case .names: return LetterSpelling.expand(transformed)
         }
     }
