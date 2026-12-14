@@ -36,9 +36,9 @@ _spec = importlib.util.spec_from_file_location(
 _mod = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_mod)
 PHONON_VOICES = _mod.PHONON_VOICES
-assert len(PHONON_VOICES) == 4
+assert len(PHONON_VOICES) == 5
 for v in PHONON_VOICES:
     path = os.path.join(HERE, "..", "addon", "synthDrivers", "joyBringer",
                         "voices", v["file"] + ".b64")
     assert os.path.getsize(path) > 200000, path
-print("ok: 4 Phonon voices present")
+print("ok: 5 Phonon voices present")

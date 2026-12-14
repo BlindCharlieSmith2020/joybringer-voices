@@ -11,4 +11,6 @@ PHONON_VOICES = [
      "engine": "phonon", "file": "phonon-3.safetensors", "trick": None, "fx": {}},
     {"id": "phonon-4", "name": "Phonon Voice 4", "language": "en",
      "engine": "phonon", "file": "phonon-4.safetensors", "trick": None, "fx": {}},
+    {"id": "phonon-5", "name": "Phonon Voice 5", "language": "en",
+     "engine": "phonon", "file": "phonon-5.safetensors", "trick": None, "fx": {}},
 ]
