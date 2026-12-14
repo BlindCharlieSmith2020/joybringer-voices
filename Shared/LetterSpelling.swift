@@ -190,12 +190,34 @@ public enum LetterSounds {
 ///
 /// Interpretation implemented here (Charlie's ears are the final judge):
 /// a silent consonant is voiced with a small "uh" where a cluster would
-/// otherwise be unpronounceable, doubled consonants are sounded twice
-/// ("hello" → "heluhlo"), and the respelling is a single pseudo-word the
-/// engine reads as one word, not letter-by-letter:
+/// otherwise be unpronounceable, and the respelling is a single
+/// pseudo-word the engine reads as one word, not letter-by-letter:
 ///   knight → kuhnyguht   doubt → dowbuht
-///   knock  → kuhnokkuh   cough → cowguh
+///   knock  → kuhnok-kuh  cough → cowguh
 ///   cake   → caykeh      lamb  → lambuh
+///
+/// Charlie then widened it (2026-12-15): EVERY letter should be
+/// pronounced, even the non-silent ones — zoom → "zo-ohm", door →
+/// "doe-ohr", coffee → "coff-fee". So no letter is swallowed:
+/// - Doubled consonants split across syllables, sounded twice:
+///   hello → hel-lo, letter → let-ter, coffee → cof-fee-e, miss → mis-s.
+/// - Vowel digraphs keep their usual sound and then sound the second
+///   letter again as its own beat, hyphenated so engines voice both:
+///   oo → oh-o (zoom → zoh-om, door → doh-or, book → boh-ok),
+///   ee → ee-e (see → see-e), ea → ee-a, ai/ei → ay-ih (rain → ray-ihn),
+///   oa → oh-a (boat → boh-at), ou → ow-oo, oi → oy-ih, au → aw-oo,
+///   ue → oo-eh (blue → bloo-eh), ui → oo-ih, ie → ee-eh (field) or
+///   y-ee word-finally (pie → py-ee), and vowel+y sounds the y:
+///   ay/ey → ay-ee (day → day-ee), oy → oy-ee, aw/ow/ew sound the w:
+///   aw-wuh, ow-wuh (low → low-wuh), ee-wuh (new → nee-wuh).
+///   Remaining vowel sequences (ia, io, eo…) are hyphen-split likewise.
+/// - ck sounds both letters (k-kuh) and gu before a vowel keeps the u
+///   as a w glide (guess → gwes-s) instead of swallowing it.
+/// The output strings are chosen for how eSpeak NG / Piper read them,
+/// aiming at Charlie's target sounds rather than his literal spellings;
+/// a hyphen is used where a second beat must not merge into the first.
+/// "queue" stays the exception "kyooeh" — splitting q-u-e-u-e further
+/// would lose the word entirely.
 ///
 /// This is a rule-based respelling, not a pronunciation dictionary: common
 /// silent-letter patterns are handled (kn/gn/wr/pn/ps, gh, -mb, -bt, -mn,
@@ -267,6 +289,18 @@ public enum SilentLetters {
 
     private static func isVowel(_ c: Character) -> Bool { "AEIOU".contains(c) }
 
+    /// Vowel pairs respelled as digraph sound + second letter sounded
+    /// again. "IE" is handled separately (pie vs field).
+    private static let vowelPairs: [String: String] = [
+        "OO": "oh-o", "EE": "ee-e", "EA": "ee-a", "AI": "ay-ih",
+        "AY": "ay-ee", "OA": "oh-a", "OW": "ow-wuh", "OU": "ow-oo",
+        "OI": "oy-ih", "OY": "oy-ee", "AU": "aw-oo", "AW": "aw-wuh",
+        "EW": "ee-wuh", "UE": "oo-eh", "UI": "oo-ih", "EI": "ay-ih",
+        "EY": "ay-ee", "EO": "ee-oh", "IA": "ih-a", "IO": "ih-oh",
+        "UA": "oo-a", "UO": "oo-oh", "AE": "ay-eh", "OE": "oh-eh",
+        "EU": "ee-oo", "UY": "oo-ee", "IY": "ih-ee",
+    ]
+
     /// Respell one word (already folded to A–Z).
     static func respell(_ word: [Character]) -> String {
         let original = String(word)
@@ -306,10 +340,12 @@ public enum SilentLetters {
         while i < letters.count {
             let c = letters[i]
 
-            // Doubled consonants are sounded twice (hello → heluhlo),
-            // except where a digraph rule below claims the pair (ck, gh…).
-            if i > 0, c == letters[i - 1], !isVowel(c), c != "C" {
-                out += "uh" + String(c).lowercased()
+            // Doubled consonants split across syllables and are sounded
+            // twice (hello → hel-lo, coffee → cof-fee-e, miss → mis-s):
+            // emit the first with a hyphen, the second is handled next
+            // time round as an ordinary letter.
+            if peek(1) == c, !isVowel(c) {
+                out += String(c).lowercased() + "-"
                 i += 1
                 continue
             }
@@ -354,7 +390,7 @@ public enum SilentLetters {
 
             switch group(2) {
             case "GH": out += "guh"; i += 2; continue
-            case "CK": out += "kkuh"; i += 2; continue
+            case "CK": out += "k-kuh"; i += 2; continue
             case "BT": out += "buht"; i += 2; continue
             case "MB" where atEnd(2): out += "mbuh"; i += 2; continue
             case "MN" where atEnd(2): out += "mnuh"; i += 2; continue
@@ -362,10 +398,32 @@ public enum SilentLetters {
             case "SC" where peek(2).map({ "EIY".contains($0) }) == true:
                 out += "suhs"; i += 2; continue
             case "GU" where peek(2).map(isVowel) == true:
-                out += "guh"; i += 2; continue
+                out += "gw"; i += 2; continue   // u sounded as glide: guess
             case "LE" where atEnd(2) && i > 0 && !isVowel(letters[i - 1]):
                 out += "uhl"; i += 2; continue
             default: break
+            }
+
+            // Vowel digraphs: usual sound, then the second letter again
+            // as its own beat, so no letter is swallowed (zoom → zoh-om,
+            // door → doh-or, see → see-e, rain → ray-ihn, boat → boh-at,
+            // blue → bloo-eh, day → day-ee, low → low-wuh).
+            if group(2) == "IE" {
+                out += atEnd(2) ? "y-ee" : "ee-eh"   // pie, field
+                i += 2
+                continue
+            }
+            if let pair = vowelPairs[group(2)] {
+                out += pair
+                i += 2
+                continue
+            }
+            // Any other vowel sequence: hyphen-split so each vowel
+            // gets its own beat (aardvark → a-ardvark).
+            if isVowel(c), let next = peek(1), isVowel(next) {
+                out += String(c).lowercased() + "-"
+                i += 1
+                continue
             }
 
             // Single letters, with vowel lengthening before a silent e.

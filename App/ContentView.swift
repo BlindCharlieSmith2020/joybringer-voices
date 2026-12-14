@@ -100,7 +100,7 @@ struct ContentView: View {
                     Text("Pronunciation settings")
                         .accessibilityAddTraits(.isHeader)
                 } footer: {
-                    Text("Letter sounds pronounce each letter, so cat becomes cuh a tuh. Every letter includes silent letters; natural keeps letter groups together. Silent letters pronounced keeps words whole but sounds the silent letters, so knight becomes kuhnyguht and cough becomes cowguh. Letter names spell the word instead.  eSpeak NG and Kiwi voices use eSpeak NG's Māori rules for Māori words. Flite and RHVoice voices use English-friendly respellings.")
+                    Text("Letter sounds pronounce each letter, so cat becomes cuh a tuh. Every letter includes silent letters; natural keeps letter groups together. Silent letters pronounced keeps words whole but sounds every letter, silent or not, so knight becomes kuhnyguht, cough becomes cowguh and zoom becomes zoh-om. Letter names spell the word instead.  eSpeak NG and Kiwi voices use eSpeak NG's Māori rules for Māori words. Flite and RHVoice voices use English-friendly respellings.")
                 }
 
                 Section {
