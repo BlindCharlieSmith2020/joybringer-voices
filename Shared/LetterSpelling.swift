@@ -218,6 +218,9 @@ public enum SilentLetters {
         "CHRISTMAS": "christuhmas", "HANDSOME": "handuhsomeh",
         "MUSCLE": "muskuhl", "SCIENCE": "suhsyenceh",
         "CONSCIENCE": "consuhsyenceh", "BUSINESS": "busuhynessuhs",
+        // Charlie's spelling: "please would even sound funny, it should
+        // be spelled pleez".
+        "PLEASE": "pleez",
     ]
 
     public static func expand(_ text: String) -> String {
