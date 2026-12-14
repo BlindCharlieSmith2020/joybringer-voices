@@ -9,3 +9,5 @@ ExtraResources/
 ort/
 
 .piper-work/
+nvda/build/
+nvda/*.nvda-addon
