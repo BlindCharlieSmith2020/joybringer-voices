@@ -27,3 +27,18 @@ for v in voices:
     out = fx.apply_fx(list(tone), 22050, v["fx"])
     assert out and all(math.isfinite(x) and -1.0 <= x <= 1.0 for x in out), v["name"]
 print("ok: 40 Kiwi variants, tricks, effects")
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+import importlib.util
+_spec = importlib.util.spec_from_file_location(
+    "phonon_voices", os.path.join(HERE, "..", "addon", "synthDrivers",
+                                  "joyBringer", "phonon_voices.py"))
+_mod = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_mod)
+PHONON_VOICES = _mod.PHONON_VOICES
+assert len(PHONON_VOICES) == 4
+for v in PHONON_VOICES:
+    path = os.path.join(HERE, "..", "addon", "synthDrivers", "joyBringer",
+                        "voices", v["file"] + ".b64")
+    assert os.path.getsize(path) > 200000, path
+print("ok: 4 Phonon voices present")

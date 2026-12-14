@@ -22,6 +22,13 @@ MODEL_REV = "7e394cbe8861b97c4b4bccbae60f2ce57dcd916f"
 MODEL_BASE = ("https://huggingface.co/rhasspy/piper-voices/resolve/%s/"
               "en/en_GB/vctk/medium" % MODEL_REV)
 MODEL_SHA = "fc3d92d266b1a6c03af2a38215e0eee430ca7fb360f641d7c3dcb17c7670c0f3"
+PTTS_URL = ("https://github.com/gradium-ai/xn-ptts/releases/download/"
+            "v0.8.5/ptts-0.8.5-x86_64-pc-windows-msvc.zip")
+PHONON_REV = "92741c5b07d085ff840e26fea8ce43110b87852f"
+PHONON_BASE = ("https://huggingface.co/gradium/phonon-31m-en/resolve/%s"
+               % PHONON_REV)
+PHONON_FILES = ["config.json", "tokenizer.json", "model.q8.gguf",
+                "default-voice.safetensors"]
 ATTRIBUTION = """Kiwi voices: Piper voice en_GB-vctk-medium by Michael Hansen (rhasspy/piper-voices),
 trained on the CSTR VCTK Corpus 0.92 (Christophe Veaux, Junichi Yamagishi,
 Kirsten MacDonald, University of Edinburgh, CSTR).
@@ -30,6 +37,9 @@ https://creativecommons.org/licenses/by/4.0/
 Speakers used: p335 (id 42, Kiwi) and p374 (id 25, Kiwi Bloke).
 Piper engine: MIT, https://github.com/rhasspy/piper
 eSpeak NG phonemisation data: GPL-3.0-or-later, https://github.com/espeak-ng/espeak-ng
+Phonon voices: Gradium Phonon 31M English (Apache-2.0),
+https://huggingface.co/gradium/phonon-31m-en
+ptts runtime: MIT OR Apache-2.0, https://github.com/gradium-ai/xn-ptts
 """
 
 
@@ -66,6 +76,16 @@ def main():
         f.write(model)
     with open(os.path.join(data, "en_GB-vctk-medium.onnx.json"), "wb") as f:
         f.write(fetch(MODEL_BASE + "/en_GB-vctk-medium.onnx.json"))
+    ptts_zip = zipfile.ZipFile(io.BytesIO(fetch(PTTS_URL)))
+    for name in ptts_zip.namelist():
+        if name.endswith("ptts.exe"):
+            with open(os.path.join(data, "ptts.exe"), "wb") as f:
+                f.write(ptts_zip.read(name))
+    phonon_dir = os.path.join(data, "phonon")
+    os.makedirs(phonon_dir)
+    for fn in PHONON_FILES:
+        with open(os.path.join(phonon_dir, fn), "wb") as f:
+            f.write(fetch(PHONON_BASE + "/" + fn))
     with open(os.path.join(data, "ATTRIBUTION.txt"), "w") as f:
         f.write(ATTRIBUTION)
 

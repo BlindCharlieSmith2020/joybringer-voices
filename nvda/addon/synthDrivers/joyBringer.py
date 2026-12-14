@@ -23,17 +23,21 @@ import nvwave
 from .joyBringer import fx as fxmod
 from .joyBringer import tricks
 from .joyBringer.kiwi_voices import all_voices
+from .joyBringer.phonon_voices import PHONON_VOICES
 
 SAMPLE_RATE = 22050
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "joyBringer", "data")
 PIPER = os.path.join(DATA, "piper.exe")
 MODEL = os.path.join(DATA, "en_GB-vctk-medium.onnx")
+PTTS = os.path.join(DATA, "ptts.exe")
+PHONON_MODEL = os.path.join(DATA, "phonon")
+VOICES_DIR = os.path.join(HERE, "joyBringer", "voices")
 
 
 class SynthDriver(SynthDriver):
     name = "joyBringer"
-    description = "JoyBringer Voices (Kiwi)"
+    description = "JoyBringer Voices (Kiwi + Phonon)"
     supportedSettings = (VoiceSetting(), RateSetting(), PitchSetting(), VolumeSetting())
     supportedCommands = {IndexCommand, BreakCommand}
 
@@ -43,7 +47,7 @@ class SynthDriver(SynthDriver):
 
     def __init__(self):
         super().__init__()
-        self._voices = OrderedDict((v["id"], v) for v in all_voices())
+        self._voices = OrderedDict((v["id"], v) for v in all_voices() + PHONON_VOICES)
         self._voice = "kiwi-p335"
         self._rate = 50
         self._pitch = 50
@@ -130,7 +134,57 @@ class SynthDriver(SynthDriver):
             self._player.idle()
             synthDriverHandler.synthDoneSpeaking.notify(synth=self)
 
+    def _synthesise_phonon(self, text, voice, rate, pitch, volume):
+        import base64, tempfile, wave
+        out_path = None
+        voice_path = None
+        try:
+            fd, out_path = tempfile.mkstemp(suffix=".wav")
+            os.close(fd)
+            # Voices ship base64-encoded (text-only repo); decode per use.
+            fd, voice_path = tempfile.mkstemp(suffix=".safetensors")
+            with os.fdopen(fd, "wb") as vf:
+                with open(os.path.join(VOICES_DIR, voice["file"] + ".b64"),
+                          "rb") as bf:
+                    vf.write(base64.b64decode(bf.read()))
+            cmd = [PTTS, "--lang", "en", "--quant", "q8",
+                   "--model", PHONON_MODEL, "--weights", "model.q8.gguf",
+                   "-v", voice_path,
+                   text, "-o", out_path]
+            self._proc = subprocess.Popen(
+                cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            self._proc.wait(timeout=180)
+            with wave.open(out_path, "rb") as w:
+                raw = w.readframes(w.getnframes())
+                src_rate = w.getframerate()
+        except Exception:
+            return b""
+        finally:
+            for tmp in (out_path, voice_path):
+                if tmp and os.path.exists(tmp):
+                    os.unlink(tmp)
+        samples = array.array("h")
+        samples.frombytes(raw[:len(raw) - len(raw) % 2])
+        floats = [s / 32768.0 for s in samples]
+        # Resample 24 kHz -> player rate, folding NVDA rate into speed.
+        speed = max(0.5, min(2.0, 0.6 + rate / 62.5))
+        ratio = src_rate / SAMPLE_RATE * speed
+        count = int(len(floats) / ratio)
+        floats = [floats[min(len(floats) - 1, int(i * ratio))]
+                  for i in range(count)]
+        fx = {}
+        if pitch != 50:
+            fx["pitch"] = (pitch - 50) / 6.0
+        floats = fxmod.apply_fx(floats, SAMPLE_RATE, fx)
+        gain = volume / 100.0
+        out = array.array("h", (int(max(-1.0, min(1.0, x * gain)) * 32767)
+                                for x in floats))
+        return out.tobytes()
+
     def _synthesise(self, text, voice, rate, pitch, volume):
+        if voice.get("engine") == "phonon":
+            return self._synthesise_phonon(text, voice, rate, pitch, volume)
         if voice["trick"] == "spoonerbot":
             text = tricks.spoonerise(text)
         elif voice["trick"] == "backwardsSpelled":
