@@ -89,7 +89,7 @@ def main():
     with open(os.path.join(data, "ATTRIBUTION.txt"), "w") as f:
         f.write(ATTRIBUTION)
 
-    out = os.path.join(HERE, "joyBringerVoices-1.5.0.nvda-addon")
+    out = os.path.join(HERE, "joyBringerVoices-1.5.1.nvda-addon")
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for root, _dirs, files in os.walk(stage):
             for fn in files:
