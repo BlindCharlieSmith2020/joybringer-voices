@@ -18,4 +18,7 @@ fetch() { # dir repo commit
 }
 fetch espeak-ng "$ESPEAK_REPO" "$ESPEAK_COMMIT"
 fetch flite "$FLITE_REPO" "$FLITE_COMMIT"
+# SVOX Pico (Apache-2.0) rides along here so CI fetches it without a
+# workflow change; see scripts/fetch-pico.sh.
+bash scripts/fetch-pico.sh
 echo "third_party ready"

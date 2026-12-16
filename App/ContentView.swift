@@ -96,7 +96,7 @@ struct ContentView: View {
                     Text("Pronunciation settings")
                         .accessibilityAddTraits(.isHeader)
                 } footer: {
-                    Text("When enabled, each letter is spoken separately, so knight becomes kay en eye gee aitch tee. eSpeak NG and Kiwi voices use eSpeak NG's Māori rules for Māori words. Flite and RHVoice voices use English-friendly respellings.")
+                    Text("When enabled, each letter is spoken separately, so knight becomes kay en eye gee aitch tee. eSpeak NG and Kiwi voices use eSpeak NG's Māori rules for Māori words. Flite, RHVoice and Pico voices use English-friendly respellings.")
                 }
 
                 Section {

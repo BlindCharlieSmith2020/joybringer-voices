@@ -122,6 +122,15 @@ modified or commercial work, and no other voice from RHVoice Lab is bundled), pl
 non-English voice (Talgat and Natia carry non-commercial or individual-only terms; the rest
 are not English and were left out to keep the app small).
 
+SVOX Pico (speech engine and lingware for en-GB, en-US, de-DE, es-ES,
+fr-FR, it-IT). Apache-2.0. Copyright (C) 2008-2009 SVOX AG, Zurich.
+Used unmodified from the Android Open Source Project external/svox tree
+as mirrored at https://github.com/naggety/picotts, commit
+21089d223e177ba3cb7e385db8613a093dff74b5, fetched at build time by
+scripts/fetch-pico.sh. The full Apache-2.0 licence text ships inside
+the extension as pico/LICENSE-Pico-Apache-2.0.txt. Apache-2.0 is
+compatible with GPL-3.0-or-later.
+
 BoopBot retro voices (Retro Robot, Arcade Announcer, Pocket Computer). Original
 work by the JoyBringer Voices project: eSpeak NG voice presets plus a bit-crusher
 written for this app. No code, tables or ROM data from SAM, Votrax or any

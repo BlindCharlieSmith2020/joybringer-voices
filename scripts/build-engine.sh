@@ -177,6 +177,17 @@ PYEOF
 fi
 compile "$CC" "-I$ROOT/Engine/include $RHV_FLAGS -Wall" "$ROOT/Engine/jbv_rhvoice.c"
 
+# SVOX Pico core (Apache-2.0, plain C) when fetched by scripts/fetch-pico.sh.
+P=$ROOT/third_party/picotts/pico/lib
+PICO_FLAGS=""
+if [ -d "$P" ]; then
+  for f in "$P"/*.c; do
+    compile "$CC" "-w -I$P" "$f"
+  done
+  PICO_FLAGS="-DJBV_HAVE_PICO -I$P"
+fi
+compile "$CC" "-I$ROOT/Engine/include $PICO_FLAGS -Wall" "$ROOT/Engine/jbv_pico.c"
+
 # Native SAM core and JoyBringer adapter. The core is built without the
 # desktop executable or SDL/audio dependencies.
 for s in Engine/sam/reciter.c Engine/sam/sam.c Engine/sam/render.c Engine/sam/debug.c; do

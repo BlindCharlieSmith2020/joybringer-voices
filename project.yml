@@ -33,6 +33,9 @@ targets:
       - path: ExtraResources/piper
         type: folder
         buildPhase: resources
+      - path: ExtraResources/pico
+        type: folder
+        buildPhase: resources
       - path: ExtraResources/rhvoice
         type: folder
         buildPhase: resources

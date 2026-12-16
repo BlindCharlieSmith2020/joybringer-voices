@@ -49,6 +49,13 @@ public enum EngineResources {
         return u
     }
 
+    /// SVOX Pico lingware folder (*_ta.bin / *_sg.bin), when bundled.
+    public static var picoDataURL: URL? {
+        guard let u = dataParentURL?.appendingPathComponent("pico"),
+              FileManager.default.fileExists(atPath: u.appendingPathComponent("en-GB_ta.bin").path) else { return nil }
+        return u
+    }
+
     public static func noticesText() -> String {
         for base in [Bundle.main.resourceURL, Bundle.main.builtInPlugInsURL?.appendingPathComponent(extensionName)] {
             if let u = base?.appendingPathComponent("NOTICE.txt"), let t = try? String(contentsOf: u, encoding: .utf8) {

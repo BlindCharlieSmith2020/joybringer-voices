@@ -113,6 +113,13 @@ int jbv_openvoice_audit_run(const char *encoder_path, const char *converter_path
 int jbv_rhvoice_init(const char *data_dir);
 int jbv_rhvoice_synth(const char *voice, const char *utf8_text, float rate, float pitch, jbv_audio *out);
 
+/* SVOX Pico (Apache-2.0). data_dir holds the *_ta.bin / *_sg.bin lingware.
+ * lang is "en-GB", "en-US", "de-DE", "es-ES", "fr-FR" or "it-IT".
+ * rate and pitch are multipliers (1.0 = normal). Output 16 kHz mono.
+ * Negative return means "not available". */
+int jbv_pico_init(const char *data_dir);
+int jbv_pico_synth(const char *lang, const char *utf8_text, float rate, float pitch, jbv_audio *out);
+
 /* Text tricks. Results are malloc'd UTF-8; free with jbv_free(). */
 /* Spoonerise adjacent word pairs: "Settings heading" -> "Hettings seading". */
 char *jbv_spoonerise(const char *utf8_text);
