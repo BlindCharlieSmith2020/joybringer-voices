@@ -20,6 +20,8 @@ public enum VoiceEngine: Equatable {
     case neural(NeuralVoiceProfile, Int, String)
     /// Native Software Automatic Mouth preset.
     case sam(String)
+    /// SVOX Pico language code, for example "en-GB".
+    case pico(String)
 }
 
 public enum VoiceTrick: Equatable {
@@ -44,6 +46,8 @@ public enum VoiceGroup: String, CaseIterable {
     case studioPresets = "Voice Studio presets"
     /// Added in 1.4.3 after every older group, so nothing before it moves.
     case feelings = "Feelings"
+    /// Added after every older group, so nothing before it moves.
+    case pico = "Pico voices"
 }
 
 public struct JBVVoice: Identifiable, Equatable {
@@ -159,6 +163,7 @@ public enum VoiceCatalog {
         ]
 
         list += samVoices()
+        list += picoVoices()
         list += kokoroVoices()
         list += rhvoiceVoices()
 
@@ -210,6 +215,24 @@ public enum VoiceCatalog {
         return presets.map { tag, name, summary in
             JBVVoice(id: prefix + "sam-" + tag, name: name, engine: .sam(tag), group: .sam,
                      languages: englishUS, summary: summary + " Native 22050 Hz SAM renderer; not a VoiceOver replacement.")
+        }
+    }
+
+    /// SVOX Pico voices (Apache-2.0). Listed only when lingware is bundled.
+    static func picoVoices() -> [JBVVoice] {
+        guard EngineResources.picoDataURL != nil else { return [] }
+        let table: [(String, String, [String])] = [
+            ("en-GB", "British English", britishEnglish),
+            ("en-US", "American English", englishUS),
+            ("de-DE", "German", ["de-DE", "de"]),
+            ("es-ES", "Spanish", ["es-ES", "es"]),
+            ("fr-FR", "French", ["fr-FR", "fr"]),
+            ("it-IT", "Italian", ["it-IT", "it"]),
+        ]
+        return table.map { (code, label, langs) in
+            JBVVoice(id: prefix + "pico-" + code.lowercased(), name: "Pico \(label)",
+                     engine: .pico(code), group: .pico, languages: langs,
+                     summary: "SVOX Pico \(label), the classic early-Android voice. Clear, instant, slightly monotone.")
         }
     }
 

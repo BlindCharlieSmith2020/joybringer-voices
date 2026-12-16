@@ -27,6 +27,8 @@ plus a fully VoiceOver-accessible app for previews and settings.
 
 **RHVoice voices**: Slt, Bdl, Clb, Alan, Ksp, Dasha-Eng.
 
+**Pico voices**: British English, American English, German, Spanish, French, Italian — SVOX Pico, the classic early-Android voice (Apache-2.0).
+
 **Flite voices**: Kal (16 kHz), Kal Classic (8 kHz), AWB, RMS, SLT.
 
 **eSpeak NG English accents**: British, RP, Scottish, Lancashire, West Midlands, American, New York City, Caribbean.

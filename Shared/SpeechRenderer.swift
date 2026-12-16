@@ -132,6 +132,13 @@ public final class SpeechRenderer {
                 audio = jbv_audio(samples: nil, count: 0, sample_rate: 0)
                 status = synthEspeak("en-US", text, voice: voice, speed: speed, pitch: pitch, audio: &audio)
             }
+        case .pico(let lang):
+            status = synthPico(lang, respelled, speed: speed, pitch: pitch, audio: &audio)
+            if status != 0 {
+                jbv_audio_free(&audio)
+                audio = jbv_audio(samples: nil, count: 0, sample_rate: 0)
+                status = synthEspeak("en-GB", text, voice: voice, speed: speed, pitch: pitch, audio: &audio)
+            }
         case .rhvoice(let name):
             status = synthRHVoice(name, respelled, speed: speed, pitch: pitch, audio: &audio)
             if status != 0 {
@@ -231,6 +238,20 @@ public final class SpeechRenderer {
         }
         return name.withCString { n in
             text.withCString { t in jbv_rhvoice_synth(n, t, Float(speed), Float(pitch), &audio) }
+        }
+    }
+
+    private var picoReady = false
+
+    private func synthPico(_ lang: String, _ text: String, speed: Double, pitch: Double,
+                           audio: inout jbv_audio) -> Int32 {
+        guard let dir = EngineResources.picoDataURL else { return -1 }
+        if !picoReady {
+            guard dir.path.withCString({ jbv_pico_init($0) }) == 0 else { return -1 }
+            picoReady = true
+        }
+        return lang.withCString { l in
+            text.withCString { t in jbv_pico_synth(l, t, Float(speed), Float(pitch), &audio) }
         }
     }
 

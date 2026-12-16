@@ -145,6 +145,31 @@ int main(int argc, char **argv)
             jbv_audio_free(&a);
         }
     }
+    {
+        const char *langs[] = {"en-GB", "en-US", "de-DE", "es-ES", "fr-FR", "it-IT"};
+        int init = jbv_pico_init("ExtraResources/pico");
+        printf("%s pico init=%d\n", init == 0 ? "ok  " : "FAIL", init);
+        if (init != 0) failures++;
+        for (unsigned i = 0; init == 0 && i < 6; i++) {
+            jbv_audio a;
+            int r = jbv_pico_synth(langs[i], "Hello Charlie, this is Pico.", 1.0f, 1.0f, &a);
+            printf("%s pico %-6s r=%d samples=%d rate=%d\n", (r == 0 && a.count > 8000 && a.sample_rate == 16000) ? "ok  " : "FAIL",
+                   langs[i], r, a.count, a.sample_rate);
+            if (r != 0 || a.count <= 8000) failures++;
+            if (outdir) { char p[512]; snprintf(p, sizeof p, "%s/pico-%s.wav", outdir, langs[i]); write_wav(p, &a); }
+            jbv_audio_free(&a);
+        }
+        /* Rate markup: faster should be shorter. */
+        if (init == 0) {
+            jbv_audio slow, fast;
+            int r1 = jbv_pico_synth("en-GB", "Hello Charlie, this is Pico speaking.", 0.7f, 1.0f, &slow);
+            int r2 = jbv_pico_synth("en-GB", "Hello Charlie, this is Pico speaking.", 1.8f, 1.2f, &fast);
+            int good = r1 == 0 && r2 == 0 && fast.count < slow.count;
+            printf("%s pico rate slow=%d fast=%d\n", good ? "ok  " : "FAIL", slow.count, fast.count);
+            if (!good) failures++;
+            jbv_audio_free(&slow); jbv_audio_free(&fast);
+        }
+    }
     const char *fl[] = {"kal", "kal16", "awb", "rms", "slt"};
     for (unsigned i = 0; i < 5; i++) {
         jbv_audio a;
