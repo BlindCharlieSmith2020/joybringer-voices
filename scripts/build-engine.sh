@@ -3,6 +3,7 @@
 # Usage: scripts/build-engine.sh <out-dir> [ios|host]
 # SPDX-License-Identifier: GPL-2.0-or-later
 set -euo pipefail
+trap 'echo "build-engine FAILED at line $LINENO" >&2' ERR
 cd "$(dirname "$0")/.."
 ROOT=$PWD
 OUT=${1:-out-engine}

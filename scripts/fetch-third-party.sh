@@ -2,6 +2,9 @@
 # Fetch the third-party engines at pinned commits into third_party/.
 # SPDX-License-Identifier: GPL-2.0-or-later
 set -euo pipefail
+set -x
+trap 'echo "fetch-third-party FAILED at line $LINENO" >&2' ERR
+echo "fetch-third-party: bash $BASH_VERSION on $(uname -srm)"
 cd "$(dirname "$0")/.."
 ESPEAK_REPO=https://github.com/BlindCharlieSmith2020/espeak-ng-charlie.git
 ESPEAK_COMMIT=98eed3cc1328d43b068b090a514c6717c8c95c33

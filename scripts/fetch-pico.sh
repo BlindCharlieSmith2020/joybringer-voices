@@ -7,6 +7,8 @@
 # containing <lang>_ta.bin and <lang>_<voice>_sg.bin.
 # SPDX-License-Identifier: GPL-2.0-or-later
 set -euo pipefail
+set -x
+trap 'echo "fetch-pico FAILED at line $LINENO" >&2' ERR
 cd "$(dirname "$0")/.."
 COMMIT=21089d223e177ba3cb7e385db8613a093dff74b5
 D=third_party/picotts
